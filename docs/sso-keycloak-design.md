@@ -4,7 +4,7 @@
 > 設計中標示【Qn】的預設值依需求第 8 節建議預設，若使用者回覆不同只需改設定預設值，不影響架構。
 > 修訂紀錄：r2 — social-auth-app-django 8.2.0 的 begin view 為 `@require_POST` + CSRF；SSO 按鈕改為 POST 表單（§1 時序圖、§3、§5.5、§5.7、§7、§9、§10 更新）
 > 修訂紀錄：r3 — 本機範例對應表改為 `{"kiwi-admins": ["Administrator"]}`，移除 `kiwi-testers → Tester`；`Tester`（`DEFAULT_GROUPS`）保持非受管，所有 SSO 使用者都保有 `DEFAULT_GROUPS`（§4 `SSO_GROUP_MAPPING` 說明、§8.1、§8.2 更新；FR-13 與 `sync_groups` 邏輯不變）
-> 修訂紀錄：r4 — 移除文件中的 dev client secret 與測試帳號密碼字串，改為佔位符／指向 `tests/keycloak/kiwitcms-realm.json`（§8.1、§8.2 更新）
+> 修訂紀錄：r4 — 移除文件中的 dev client secret、測試帳號密碼與 Keycloak bootstrap 管理員帳密字串，改為佔位符／指向 `tests/keycloak/kiwitcms-realm.json` 與 `docker-compose.local.yml`（§8.1、§8.2 更新）
 
 ## 1. 架構概覽
 
@@ -362,8 +362,8 @@ services:
     image: quay.io/keycloak/keycloak:26.4      # 實作時 pin 至當時最新 26.x 的確切 tag
     command: start-dev --import-realm
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: <見 docker-compose.local.yml（dev only）>
+      KC_BOOTSTRAP_ADMIN_PASSWORD: <見 docker-compose.local.yml（dev only）>
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
