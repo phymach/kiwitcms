@@ -175,12 +175,18 @@ a local password for them.
 
 Group mapping example::
 
-    KIWI_SSO_GROUP_MAPPING='{"kiwi-admins": ["Administrator"], "kiwi-testers": ["Tester"]}'
+    KIWI_SSO_GROUP_MAPPING='{"kiwi-admins": ["Administrator"]}'
     KIWI_SSO_SUPERUSER_GROUPS=kiwi-admins
 
 On every login users are added to, or removed from, the Kiwi TCMS groups
 which appear in the mapping (*managed groups*) according to their IdP groups.
 Other groups, e.g. those assigned manually, are not modified.
+
+.. note::
+
+    Avoid mapping any of the ``DEFAULT_GROUPS`` (``Tester`` by default).
+    A mapped group becomes managed and is removed from every user who isn't
+    a member of the corresponding IdP group, including newly created accounts.
 Mapped groups which don't exist in Kiwi TCMS are skipped and a warning is logged.
 When ``KIWI_SSO_SUPERUSER_GROUPS`` is empty the superuser flag is never changed.
 
@@ -220,8 +226,9 @@ Local development environment
 
 ``docker-compose.local.yml`` starts a development Keycloak on
 ``http://localhost:8180`` which imports ``tests/keycloak/kiwitcms-realm.json``
-with the users ``alice`` (group ``kiwi-testers``), ``bob`` (``kiwi-admins``)
-and ``carol`` (no groups); passwords are ``<username>-dev-pass``::
+with the users ``alice`` (group ``kiwi-testers``), ``bob`` (``kiwi-admins``,
+mapped to *Administrator* and superuser) and ``carol`` (no groups); every
+user also gets the default *Tester* group; passwords are ``<username>-dev-pass``::
 
     docker build -t kiwitcms:local .
     docker compose -f docker-compose.yml -f docker-compose.local.yml up -d

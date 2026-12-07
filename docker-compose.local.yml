@@ -20,7 +20,9 @@ services:
       KIWI_SSO_CLIENT_ID: kiwitcms
       # checkov:skip=CKV_SECRET_6:dev only secret
       KIWI_SSO_CLIENT_SECRET: kiwitcms-dev-secret
-      KIWI_SSO_GROUP_MAPPING: '{"kiwi-admins": ["Administrator"], "kiwi-testers": ["Tester"]}'
+      # Tester is intentionally NOT mapped so that it stays an unmanaged
+      # group and every SSO user keeps DEFAULT_GROUPS
+      KIWI_SSO_GROUP_MAPPING: '{"kiwi-admins": ["Administrator"]}'
       KIWI_SSO_SUPERUSER_GROUPS: kiwi-admins
 
   keycloak:
