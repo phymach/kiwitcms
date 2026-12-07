@@ -20,5 +20,7 @@ PyGithub==2.10.0
 Pygments==2.21.0
 python-gitlab==8.6.0
 python-redmine==2.5.0
+social-auth-app-django==8.2.0
+social-auth-core==7.3.0
 topicaxis-opengraph==0.5
 tzdata==2026.6

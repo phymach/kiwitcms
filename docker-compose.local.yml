@@ -1,0 +1,41 @@
+# Local development overlay, use together with docker-compose.yml:
+#
+#   docker build -t kiwitcms:local .
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#
+# Starts a development Keycloak with the realm from
+# tests/keycloak/kiwitcms-realm.json and enables single sign-on.
+# All secrets/passwords below are for local development ONLY!
+services:
+  web:
+    image: kiwitcms:local
+    pull_policy: never
+    depends_on:
+      - db
+      - keycloak
+    environment:
+      KIWI_SSO_ENABLED: "True"
+      # browser uses http://localhost:8180, Kiwi TCMS talks to http://keycloak:8080
+      KIWI_SSO_OIDC_ENDPOINT: http://keycloak:8080/realms/kiwitcms
+      KIWI_SSO_CLIENT_ID: kiwitcms
+      # checkov:skip=CKV_SECRET_6:dev only secret
+      KIWI_SSO_CLIENT_SECRET: kiwitcms-dev-secret
+      KIWI_SSO_GROUP_MAPPING: '{"kiwi-admins": ["Administrator"], "kiwi-testers": ["Tester"]}'
+      KIWI_SSO_SUPERUSER_GROUPS: kiwi-admins
+
+  keycloak:
+    container_name: kiwi_keycloak
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # issuer, authorization & end_session endpoints use this front-end URL
+      KC_HOSTNAME: http://localhost:8180
+      # token, userinfo & jwks endpoints use the requesting host, e.g. keycloak:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - 8180:8080
+    volumes:
+      - ./tests/keycloak/kiwitcms-realm.json:/opt/keycloak/data/import/kiwitcms-realm.json:Z

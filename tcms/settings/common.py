@@ -1,3 +1,4 @@
+import json
 import os
 import pathlib
 import sys
@@ -6,6 +7,7 @@ from importlib import import_module
 from importlib.metadata import entry_points
 
 from django.contrib.messages import constants as messages
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
@@ -161,6 +163,72 @@ REGISTRATION_ENABLED = (
 )
 
 
+# ~~ Single sign-on via Keycloak / OpenID Connect
+# See docs/source/configuration.rst for more information
+SSO_ENABLED = os.environ.get("KIWI_SSO_ENABLED", "False").lower() == "true"
+
+# Keep the username/password form when SSO is enabled. Only meaningful
+# when SSO_ENABLED is True. Also controls the password reset pages!
+SSO_LOCAL_LOGIN_ENABLED = (
+    os.environ.get("KIWI_SSO_LOCAL_LOGIN_ENABLED", "True").lower() == "true"
+)
+
+# Create a Kiwi TCMS account on first SSO login
+SSO_AUTO_CREATE_USERS = (
+    os.environ.get("KIWI_SSO_AUTO_CREATE_USERS", "True").lower() == "true"
+)
+
+# Link existing accounts with matching, verified email address
+SSO_ASSOCIATE_BY_EMAIL = (
+    os.environ.get("KIWI_SSO_ASSOCIATE_BY_EMAIL", "True").lower() == "true"
+)
+
+# Name of the claim which holds the list of IdP groups
+SSO_GROUPS_CLAIM = os.environ.get("KIWI_SSO_GROUPS_CLAIM", "groups")
+
+# JSON object: {"idp-group": ["Kiwi Group", ...], ...}
+try:
+    SSO_GROUP_MAPPING = json.loads(os.environ.get("KIWI_SSO_GROUP_MAPPING", "{}"))
+except ValueError as _err:
+    raise ImproperlyConfigured("KIWI_SSO_GROUP_MAPPING is not valid JSON") from _err
+
+if not isinstance(SSO_GROUP_MAPPING, dict) or not all(
+    isinstance(_value, list) and all(isinstance(_name, str) for _name in _value)
+    for _value in SSO_GROUP_MAPPING.values()
+):
+    raise ImproperlyConfigured(
+        "KIWI_SSO_GROUP_MAPPING must be a JSON object of lists of group names"
+    )
+
+# Comma separated list of IdP groups whose members become superusers
+SSO_SUPERUSER_GROUPS = list(
+    filter(
+        None,
+        map(
+            lambda name: name.strip().lstrip("/"),
+            os.environ.get("KIWI_SSO_SUPERUSER_GROUPS", "").split(","),
+        ),
+    )
+)
+
+# Log out of the identity provider when logging out of Kiwi TCMS
+SSO_LOGOUT_FROM_IDP = (
+    os.environ.get("KIWI_SSO_LOGOUT_FROM_IDP", "True").lower() == "true"
+)
+
+# Text on the login button, e.g. "Log in with Keycloak"
+SSO_LOGIN_BUTTON_LABEL = os.environ.get("KIWI_SSO_LOGIN_BUTTON_LABEL", "Keycloak")
+
+# Realm issuer URL without trailing slash, e.g.
+# https://keycloak.example.com/realms/kiwitcms
+SOCIAL_AUTH_OIDC_OIDC_ENDPOINT = os.environ.get("KIWI_SSO_OIDC_ENDPOINT", "").rstrip(
+    "/"
+)
+SOCIAL_AUTH_OIDC_KEY = os.environ.get("KIWI_SSO_CLIENT_ID", "")
+SOCIAL_AUTH_OIDC_SECRET = get_secret("KIWI_SSO_CLIENT_SECRET", "")
+SOCIAL_AUTH_VERIFY_SSL = os.environ.get("KIWI_SSO_VERIFY_SSL", "True").lower() == "true"
+
+
 # By default a simple CAPTCHA challenge is enabled in registration page
 USE_CAPTCHA = True
 
@@ -228,6 +296,8 @@ STATIC_ROOT = "/Kiwi/static/"
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "guardian.backends.ObjectPermissionBackend",
+    # only active for requests via /login/oidc/ & /complete/oidc/, see SSO_ENABLED
+    "tcms.kiwi_auth.sso.backends.KeycloakOIDC",
 ]
 
 
@@ -241,6 +311,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "tcms.kiwi_auth.sso.middleware.SSOExceptionMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
 ]
@@ -293,6 +364,35 @@ KIWI_VERSION = tcms.__version__
 MANAGERS = ADMINS
 
 LOGIN_REDIRECT_URL = reverse_lazy("core-views-index")
+
+# python-social-auth internals, used for single sign-on. The tunable
+# settings are SSO_* and SOCIAL_AUTH_OIDC_* above
+SOCIAL_AUTH_URL_NAMESPACE = "social"
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = "/"
+SOCIAL_AUTH_LOGIN_ERROR_URL = "/accounts/login/"
+SOCIAL_AUTH_INACTIVE_USER_URL = "/accounts/login/"
+SOCIAL_AUTH_RAISE_EXCEPTIONS = False
+SOCIAL_AUTH_SANITIZE_REDIRECTS = True
+SOCIAL_AUTH_REDIRECT_IS_HTTPS = "runserver" not in sys.argv and "test" not in sys.argv
+SOCIAL_AUTH_OIDC_USERNAME_KEY = "preferred_username"
+SOCIAL_AUTH_PIPELINE = (
+    "social_core.pipeline.social_auth.social_details",
+    "social_core.pipeline.social_auth.social_uid",
+    "tcms.kiwi_auth.sso.pipeline.remember_sub",
+    "social_core.pipeline.social_auth.auth_allowed",
+    "social_core.pipeline.social_auth.social_user",
+    "tcms.kiwi_auth.sso.pipeline.associate_by_verified_email",
+    "tcms.kiwi_auth.sso.pipeline.require_provisioned_user",
+    "social_core.pipeline.user.get_username",
+    "social_core.pipeline.user.create_user",
+    "tcms.kiwi_auth.sso.pipeline.initiate_new_user",
+    "social_core.pipeline.social_auth.associate_user",
+    "social_core.pipeline.social_auth.load_extra_data",
+    "tcms.kiwi_auth.sso.pipeline.sync_profile",
+    "tcms.kiwi_auth.sso.pipeline.sync_groups",
+    "tcms.kiwi_auth.sso.pipeline.deny_inactive",
+    "tcms.kiwi_auth.sso.pipeline.store_id_token",
+)
 
 # internal
 TCMS_ROOT_PATH = os.path.abspath(
@@ -414,6 +514,7 @@ INSTALLED_APPS = TENANT_APPS + [
     "django_extensions",
     "tree_queries",
     "vinaigrette",
+    "social_django",
     "tcms.core",
     "tcms.kiwi_auth",
     "tcms.telemetry",
