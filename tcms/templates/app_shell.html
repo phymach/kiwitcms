@@ -1,0 +1,40 @@
+{% load i18n %}
+{% load static %}
+{% load ng_assets %}
+
+{% get_current_language as LANGUAGE_CODE %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="utf-8">
+    <base href="/">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
+    <title>Kiwi TCMS - {{ page_title }}</title>
+
+    {% if LANGUAGE_CODE == 'eo' %}
+    <script type="text/javascript" src="{% static 'js/crowdin.js' %}"></script>
+    <script type="text/javascript" src="//cdn.crowdin.com/jipt/jipt.js"></script>
+    {% endif %}
+
+    {% if SETTINGS.ANONYMOUS_ANALYTICS %}
+    <script defer
+        event-version="{{ SETTINGS.KIWI_VERSION }}"
+        data-domain="{{ SETTINGS.PLAUSIBLE_DOMAIN }}"
+        src="https://plausible.io/js/script.pageview-props.js">
+    </script>
+    {% endif %}
+
+    {% ng_assets %}
+</head>
+<body>
+    <app-root></app-root>
+    <noscript>{% trans "JavaScript is required to use this page" %}</noscript>
+
+    {% include 'include/ads.html' %}
+
+    {% if SETTINGS.ANONYMOUS_ANALYTICS %}
+    <img referrerpolicy="no-referrer-when-downgrade" src="https://static.scarf.sh/a.png?x-pxid={{ SETTINGS.SCARF_PIXEL_ID }}">
+    {% endif %}
+</body>
+</html>

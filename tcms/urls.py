@@ -22,6 +22,7 @@ from tcms.telemetry import urls as telemetry_urls
 from tcms.testcases import urls as testcases_urls
 from tcms.testplans import urls as testplans_urls
 from tcms.testruns import urls as testruns_urls
+from tcms.ui_api import urls as ui_api_urls
 
 urlpatterns = [
     re_path(r"^$", core_views.DashboardView.as_view(), name="core-views-index"),
@@ -51,6 +52,8 @@ urlpatterns = [
     # Testruns zone
     re_path(r"^runs/", include(testruns_urls)),
     re_path(r"^telemetry/", include(telemetry_urls)),
+    # internal API used by the Angular front-end
+    re_path(r"^ui-api/", include(ui_api_urls)),
     # JavaScript translations, see
     # https://docs.djangoproject.com/en/2.1/topics/i18n/translation/#django.views.i18n.JavaScriptCatalog
     re_path(r"^jsi18n/$", JavaScriptCatalog.as_view(), name="javascript-catalog"),
