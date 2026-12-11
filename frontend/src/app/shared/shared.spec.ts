@@ -3,7 +3,7 @@ import { I18nService } from '../core/i18n.service'
 import { NotifyService } from '../core/notify.service'
 import { RpcService } from '../core/rpc.service'
 import { BugsCard } from './bugs-card'
-import { formatDuration, joinDuration, splitDuration } from './duration'
+import { DurationInput, formatDuration, joinDuration, splitDuration } from './duration'
 import { PropertiesCard, groupProperties, parseProperty } from './properties-card'
 import { ServerClock } from '../layout/clock'
 import { sendToOpener } from '../core/popup.service'
@@ -179,5 +179,192 @@ describe('shared cards', () => {
     expect(fixture.componentInstance.details().get('http://x/1')).toEqual({ title: 'T', description: '<p>D</p>' })
     await fixture.componentInstance.toggle('http://x/2')
     expect(details().length).toBe(2)
+  })
+})
+
+describe('shared cards: races and typing', () => {
+  function deferred<T>() {
+    let resolve!: (value: T) => void
+    let reject!: (reason: unknown) => void
+    const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+    return { promise, resolve, reject }
+  }
+  const settle = async (fixture: { whenStable: () => Promise<unknown> }) => {
+    await fixture.whenStable()
+    await new Promise(r => setTimeout(r))
+  }
+  function setup(call: (method: string, params: unknown) => Promise<unknown>) {
+    const rpc = vi.fn(call)
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RpcService, useValue: { call: rpc } },
+        { provide: I18nService, useValue: { t: (text: string) => text } },
+        { provide: NotifyService, useValue: { failure: vi.fn(), error: vi.fn() } }
+      ]
+    })
+    return rpc
+  }
+
+  it('properties: a stale response is ignored and the rows are cleared when the object changes', async () => {
+    const pending = new Map<number, ReturnType<typeof deferred<unknown[]>>>()
+    setup((_, params) => {
+      const id = (params as { case: number }).case
+      pending.set(id, deferred())
+      return pending.get(id)!.promise
+    })
+    const fixture = TestBed.createComponent(PropertiesCard)
+    fixture.componentRef.setInput('model', 'TestCase')
+    fixture.componentRef.setInput('attr', 'case')
+    fixture.componentRef.setInput('objectId', 1)
+    await settle(fixture)
+    pending.get(1)!.resolve([{ id: 1, name: 'a', value: 'x' }])
+    await settle(fixture)
+    expect(fixture.componentInstance.rows().length).toBe(1)
+
+    fixture.componentRef.setInput('objectId', 2)
+    await settle(fixture)
+    expect(fixture.componentInstance.rows()).toEqual([])
+    fixture.componentRef.setInput('objectId', 3)
+    await settle(fixture)
+    pending.get(3)!.resolve([{ id: 3, name: 'c', value: 'z' }])
+    await settle(fixture)
+    pending.get(2)!.resolve([{ id: 2, name: 'b', value: 'y' }])
+    await settle(fixture)
+    expect(fixture.componentInstance.rows().map(r => r.id)).toEqual([3])
+  })
+
+  it('properties: a failed load of another object shows nothing', async () => {
+    let fail = false
+    setup(async () => { if (fail) { throw new Error('x') } return [{ id: 1, name: 'a', value: 'x' }] })
+    const fixture = TestBed.createComponent(PropertiesCard)
+    fixture.componentRef.setInput('model', 'TestCase')
+    fixture.componentRef.setInput('attr', 'case')
+    fixture.componentRef.setInput('objectId', 1)
+    await settle(fixture)
+    fail = true
+    fixture.componentRef.setInput('objectId', 2)
+    await settle(fixture)
+    expect(fixture.componentInstance.rows()).toEqual([])
+  })
+
+  it('bugs: a stale response is ignored and the links are cleared when the query changes', async () => {
+    const pending: ReturnType<typeof deferred<unknown[]>>[] = []
+    setup(() => { pending.push(deferred()); return pending[pending.length - 1].promise })
+    const fixture = TestBed.createComponent(BugsCard)
+    fixture.componentRef.setInput('query', { execution: 1 })
+    await settle(fixture)
+    pending[0].resolve([{ id: 1, url: 'u1' }])
+    await settle(fixture)
+    expect(fixture.componentInstance.links().length).toBe(1)
+    fixture.componentRef.setInput('query', { execution: 2 })
+    await settle(fixture)
+    expect(fixture.componentInstance.links()).toEqual([])
+    fixture.componentRef.setInput('query', { execution: 3 })
+    await settle(fixture)
+    pending[2].resolve([{ id: 3, url: 'u3' }])
+    await settle(fixture)
+    pending[1].resolve([{ id: 2, url: 'u2' }])
+    await settle(fixture)
+    expect(fixture.componentInstance.links().map(l => l.id)).toEqual([3])
+  })
+
+  it('bugs: open, close, open before the response makes one request; a failure can be retried', async () => {
+    const pending: ReturnType<typeof deferred<unknown>>[] = []
+    const rpc = setup(method => {
+      if (method === 'TestExecution.get_links') {
+        return Promise.resolve([])
+      }
+      pending.push(deferred())
+      return pending[pending.length - 1].promise
+    })
+    const fixture = TestBed.createComponent(BugsCard)
+    fixture.componentRef.setInput('query', {})
+    await settle(fixture)
+    const component = fixture.componentInstance
+    const calls = () => rpc.mock.calls.filter(([method]) => method === 'Bug.details').length
+    const all = [component.toggle('u'), component.toggle('u'), component.toggle('u')]
+    expect(calls()).toBe(1)
+    pending[0].reject(new Error('down'))
+    await Promise.all(all)
+    expect(component.open().has('u')).toBe(false)
+    expect(component.details().has('u')).toBe(false)
+
+    const retry = component.toggle('u')
+    expect(calls()).toBe(2)
+    pending[1].resolve({ title: 'T', description: 'D' })
+    await retry
+    expect(component.open().has('u')).toBe(true)
+    expect(component.details().get('u')?.title).toBe('T')
+  })
+
+  describe('duration input', () => {
+    function render(value: number | null) {
+      setup(() => Promise.resolve(null))
+      const fixture = TestBed.createComponent(DurationInput)
+      fixture.componentRef.setInput('label', 'Estimated time')
+      fixture.componentRef.setInput('value', value)
+      const emitted: (number | null)[] = []
+      fixture.componentInstance.valueChange.subscribe(v => emitted.push(v))
+      fixture.detectChanges()
+      const inputs = (): HTMLInputElement[] => [...fixture.nativeElement.querySelectorAll('input')]
+      const type = (index: number, text: string) => {
+        const element = inputs()[index]
+        element.value = text
+        element.dispatchEvent(new Event('input'))
+        fixture.detectChanges()
+      }
+      const commit = (index: number) => {
+        inputs()[index].dispatchEvent(new Event('change'))
+        fixture.detectChanges()
+      }
+      return { fixture, emitted, inputs, type, commit }
+    }
+
+    it('shows the value', () => {
+      expect(render(93784).inputs().map(i => i.value)).toEqual(['1', '2', '3', '4'])
+    })
+
+    it('does not rewrite what is being typed, normalises on change', () => {
+      const { fixture, emitted, inputs, type, commit } = render(null)
+      type(1, '')
+      expect(inputs()[1].value).toBe('')
+      expect(emitted.at(-1)).toBeNull()
+      commit(1)
+      expect(inputs()[1].value).toBe('0')
+
+      type(1, '90')
+      fixture.componentRef.setInput('value', emitted.at(-1))
+      fixture.detectChanges()
+      expect(inputs().map(i => i.value)).toEqual(['0', '90', '0', '0'])
+      expect(emitted.at(-1)).toBe(90 * 3600)
+      commit(1)
+      expect(inputs().map(i => i.value)).toEqual(['3', '18', '0', '0'])
+
+      type(0, '10000')
+      expect(inputs()[0].value).toBe('10000')
+      commit(0)
+      expect(inputs()[0].value).toBe('9999')
+
+      type(3, '1.5')
+      expect(inputs()[3].value).toBe('1.5')
+      commit(3)
+      expect(inputs()[3].value).toBe('0')
+    })
+
+    it('takes over a change from outside, also to an earlier value', () => {
+      const { fixture, inputs, type } = render(5)
+      type(3, '7')
+      fixture.componentRef.setInput('value', 7)
+      fixture.detectChanges()
+      fixture.componentRef.setInput('value', 5)
+      fixture.detectChanges()
+      expect(inputs()[3].value).toBe('5')
+      type(3, '9')
+      fixture.componentRef.setInput('value', 9)
+      fixture.detectChanges()
+      fixture.componentRef.setInput('value', 5)
+      fixture.detectChanges()
+      expect(inputs()[3].value).toBe('5')
+    })
   })
 })

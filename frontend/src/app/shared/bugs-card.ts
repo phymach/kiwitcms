@@ -55,34 +55,62 @@ export class BugsCard {
   constructor() {
     effect(() => {
       const query = this.query()
-      untracked(() => void this.load(query))
+      untracked(() => {
+        this.links.set([])
+        void this.load(query)
+      })
     })
   }
 
-  async toggle(url: string): Promise<void> {
+  private readonly pending = new Map<string, Promise<void>>()
+  private loads = 0
+
+  /** Details are requested once; a failed request is forgotten, so that it can be retried */
+  toggle(url: string): Promise<void> {
     const open = new Set(this.open())
     if (open.delete(url)) {
       this.open.set(open)
-      return
+      return Promise.resolve()
     }
     open.add(url)
     this.open.set(open)
     if (this.details().has(url)) {
-      return
+      return Promise.resolve()
     }
+    let request = this.pending.get(url)
+    if (!request) {
+      request = this.fetch(url)
+      this.pending.set(url, request)
+    }
+    return request
+  }
+
+  private async fetch(url: string): Promise<void> {
     try {
       const info = await this.rpc.call<BugDetails>('Bug.details', [url])
       this.details.update(cache => new Map(cache).set(url, { title: info?.title ?? '', description: info?.description ?? '' }))
     } catch (error) {
+      const open = new Set(this.open())
+      open.delete(url)
+      this.open.set(open)
       this.notify.failure(error)
+    } finally {
+      this.pending.delete(url)
     }
   }
 
+  /** only the result of the latest request is used */
   private async load(query: object): Promise<void> {
+    const load = ++this.loads
     try {
-      this.links.set(await this.rpc.call<BugLink[]>('TestExecution.get_links', query))
+      const links = await this.rpc.call<BugLink[]>('TestExecution.get_links', query)
+      if (load === this.loads) {
+        this.links.set(links)
+      }
     } catch (error) {
-      this.notify.failure(error)
+      if (load === this.loads) {
+        this.notify.failure(error)
+      }
     }
   }
 }

@@ -107,7 +107,10 @@ export class PropertiesCard {
       this.model()
       this.attr()
       this.objectId()
-      untracked(() => void this.load())
+      untracked(() => {
+        this.rows.set([])
+        void this.load()
+      })
     })
   }
 
@@ -140,11 +143,20 @@ export class PropertiesCard {
     await this.load()
   }
 
+  private loads = 0
+
+  /** only the result of the latest request is used */
   private async load(): Promise<void> {
+    const load = ++this.loads
     try {
-      this.rows.set(await this.rpc.call<PropertyRow[]>(`${this.model()}.properties`, { [this.attr()]: this.objectId() }))
+      const rows = await this.rpc.call<PropertyRow[]>(`${this.model()}.properties`, { [this.attr()]: this.objectId() })
+      if (load === this.loads) {
+        this.rows.set(rows)
+      }
     } catch (error) {
-      this.notify.failure(error)
+      if (load === this.loads) {
+        this.notify.failure(error)
+      }
     }
   }
 }
