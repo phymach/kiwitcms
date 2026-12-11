@@ -27,7 +27,7 @@
       <tr>
         @if (selectable()) {
           <th class="narrow no-print">
-            <mat-checkbox [checked]="allSelected()" (change)="toggleAll()" [aria-label]="'All' | t" />
+            <mat-checkbox [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll()" [aria-label]="'All' | t" />
           </th>
         }
         <th class="narrow no-print"></th>

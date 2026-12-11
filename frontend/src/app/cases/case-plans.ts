@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { MatButtonModule } from '@angular/material/button'
 import { MatCardModule } from '@angular/material/card'
 import { MatIconModule } from '@angular/material/icon'
-import { MatTableModule } from '@angular/material/table'
 import { I18nService } from '../core/i18n.service'
 import { Option } from '../core/models'
 import { NotifyService } from '../core/notify.service'
@@ -29,7 +28,7 @@ export function canAddPlan(planId: number, current: { id: number }[]): boolean {
 
 @Component({
   selector: 'app-case-plans',
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatTableModule, AppLink, Autocomplete, TPipe],
+  imports: [MatButtonModule, MatCardModule, MatIconModule, AppLink, Autocomplete, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-card appearance="outlined">
@@ -71,7 +70,7 @@ export function canAddPlan(planId: number, current: { id: number }[]): boolean {
         @if (canAdd()) {
           <div class="add no-print">
             <app-autocomplete [label]="'Test plans' | t" [search]="search" [minLength]="1"
-              (picked)="selected.set($event)" (typed)="selected.set(null)" />
+              (picked)="selected.set($event)" (typed)="selected.set(null)" (entered)="add()" />
             <button matIconButton type="button" (click)="add()" [disabled]="!canSubmit()"
               [attr.aria-label]="'Add' | t" [title]="'Add' | t"><mat-icon>add</mat-icon></button>
           </div>

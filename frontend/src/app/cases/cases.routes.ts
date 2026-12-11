@@ -4,7 +4,7 @@ import { permissionGuard } from '../core/permission.guard'
 import { PaginatorIntl } from '../shared/paginator-intl'
 import { unsavedGuard } from '../core/unsaved.guard'
 
-/** mounted under 'case', the other pages are added by later tasks */
+/** mounted under 'case' */
 export const caseRoutes: Routes = [
   {
     // the API checks permissions for this particular case

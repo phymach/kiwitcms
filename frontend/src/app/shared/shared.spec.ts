@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing'
 import { I18nService } from '../core/i18n.service'
 import { NotifyService } from '../core/notify.service'
 import { RpcService } from '../core/rpc.service'
+import { Autocomplete } from './autocomplete'
 import { BugsCard } from './bugs-card'
 import { DurationInput, formatDuration, joinDuration, splitDuration } from './duration'
 import { PropertiesCard, groupProperties, parseProperty } from './properties-card'
@@ -366,5 +367,35 @@ describe('shared cards: races and typing', () => {
       fixture.detectChanges()
       expect(inputs()[3].value).toBe('5')
     })
+  })
+})
+
+describe('Autocomplete', () => {
+  function setup(keepText: boolean) {
+    TestBed.configureTestingModule({ providers: [{ provide: NotifyService, useValue: { failure: vi.fn() } }] })
+    const fixture = TestBed.createComponent(Autocomplete)
+    fixture.componentRef.setInput('label', 'Summary')
+    fixture.componentRef.setInput('search', () => Promise.resolve([]))
+    fixture.componentRef.setInput('keepText', keepText)
+    fixture.detectChanges()
+    return fixture.componentInstance
+  }
+
+  it('shows the name of a picked suggestion', () => {
+    const box = setup(false)
+    box.onInput('log')
+    box.onSelect({ id: 3, name: 'TC-3: login' })
+    expect(box.text()).toBe('TC-3: login')
+  })
+
+  it('keeps the typed text when it only suggests', () => {
+    const box = setup(true)
+    box.onInput('log')
+    const picked = vi.fn()
+    box.picked.subscribe(picked)
+    box.onSelect({ id: 3, name: 'TC-3: login' })
+    expect(box.text()).toBe('log')
+    expect(box.display({ id: 3, name: 'TC-3: login' })).toBe('log')
+    expect(picked).toHaveBeenCalledWith({ id: 3, name: 'TC-3: login' })
   })
 })

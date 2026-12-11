@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild
 } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { Router } from '@angular/router'
 import { MatButtonModule } from '@angular/material/button'
 import { MatCardModule } from '@angular/material/card'
 import { MatCheckboxModule } from '@angular/material/checkbox'
@@ -51,6 +52,7 @@ export class PlanCases {
   private readonly i18n = inject(I18nService)
   private readonly notify = inject(NotifyService)
   private readonly popup = inject(PopupService)
+  private readonly router = inject(Router)
   private readonly rpc = inject(RpcService)
 
   readonly can = {
@@ -252,7 +254,7 @@ export class PlanCases {
   cloneSelected(): void {
     const ids = this.targets()
     if (ids.length) {
-      window.location.assign('/cases/clone/' + queryString(ids))
+      void this.router.navigate(['/cases/clone'], { queryParams: { c: ids } })
     }
   }
 

@@ -52,19 +52,24 @@ export class DataTable<T extends Node> {
     return flatten(forest.roots.slice(start, start + this.pageSize()), forest, id => this.expanded().has(id))
   })
 
-  readonly allSelected = computed(() => {
-    const visible = this.visible()
-    return visible.length > 0 && visible.every(({ row }) => this.selected().has(row.id))
+  /** the rows which can be selected on any page, in the order in which they are shown */
+  private readonly shown = computed(() => {
+    const forest = this.forest()
+    return flatten(forest.roots, forest, id => this.expanded().has(id)).map(({ row }) => row.id)
   })
+
+  readonly allSelected = computed(() => this.shown().length > 0 && this.shown().every(id => this.selected().has(id)))
+  readonly someSelected = computed(() => this.selected().size > 0 && !this.allSelected())
 
   private readonly notify = inject(NotifyService)
 
   constructor() {
-    // only what is visible can be selected
+    // what is not in the table any more (other rows, collapsed children) can't be selected
+    // but selection stays when going to another page or when sorting
     effect(() => {
-      const visible = new Set(this.visible().map(({ row }) => row.id))
+      const shown = new Set(this.shown())
       untracked(() => {
-        const selected = [...this.selected()].filter(id => visible.has(id))
+        const selected = [...this.selected()].filter(id => shown.has(id))
         if (selected.length !== this.selected().size) {
           this.selected.set(new Set(selected))
         }
@@ -72,9 +77,9 @@ export class DataTable<T extends Node> {
     })
   }
 
-  /** IDs of the selected rows, in the order in which they are shown */
+  /** IDs of the selected rows on all pages, in the order in which they are shown */
   selectedIds(): number[] {
-    return this.visible().map(({ row }) => row.id).filter(id => this.selected().has(id))
+    return this.shown().filter(id => this.selected().has(id))
   }
 
   hasChildren(row: T): boolean {
@@ -105,7 +110,7 @@ export class DataTable<T extends Node> {
   }
 
   toggleAll(): void {
-    this.selected.set(this.allSelected() ? new Set() : new Set(this.visible().map(({ row }) => row.id)))
+    this.selected.set(this.allSelected() ? new Set() : new Set(this.shown()))
   }
 
   toggleColumn(key: string): void {

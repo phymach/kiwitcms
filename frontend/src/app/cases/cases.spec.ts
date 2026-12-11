@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http'
 import { Component, input, output } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
+import { Autocomplete } from '../shared/autocomplete'
 import { FormBuilder } from '@angular/forms'
 import { Router, UrlSerializer, convertToParamMap, provideRouter, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
@@ -295,6 +296,16 @@ describe('CasePlans', () => {
     expect(button().disabled).toBe(false)
   })
 
+  it('adds the chosen plan when Enter is pressed', async () => {
+    const { fixture, calls, settle } = setup()
+    await settle()
+    fixture.componentInstance.selected.set({ id: 2, name: 'TP-2: plan 2' })
+    const box = fixture.debugElement.query(By.directive(Autocomplete)).componentInstance as Autocomplete
+    box.entered.emit('TP-2: plan 2')
+    await settle()
+    expect(calls('TestPlan.add_case')).toEqual([['TestPlan.add_case', [2, 7]]])
+  })
+
   it('shows no add or remove without permission', async () => {
     const { fixture, settle } = setup(false, false)
     await settle()
@@ -566,11 +577,52 @@ describe('CaseForm', () => {
       expect(component.hasUnsavedChanges()).toBe(true)
     })
 
-  it('strips the prefix of a selected summary', async () => {
+  it('opens the picked similar case in a new window and keeps the typed summary', async () => {
     const { component } = await setup('/cases/new')
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    component.onSummaryTyped('login')
     component.onSummaryPicked({ id: 3, name: 'TC-3: login works' })
-    expect(component.form.controls.summary.value).toBe('login works')
+    expect(open).toHaveBeenCalledWith('/case/3/', '_blank', 'noopener')
+    expect(component.form.controls.summary.value).toBe('login')
     expect(component.hasUnsavedChanges()).toBe(true)
+    open.mockRestore()
+  })
+
+  it('does not change a pristine form when a similar case is picked', async () => {
+    const { component } = await setup('/cases/new')
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    component.onSummaryPicked({ id: 3, name: 'TC-3: login works' })
+    expect(component.form.controls.summary.value).toBe('')
+    expect(component.hasUnsavedChanges()).toBe(false)
+    open.mockRestore()
+  })
+
+  it('loads the new plan when only from_plan changes and nothing was typed', async () => {
+    const { api, harness, settle, component } = await setup('/cases/new?from_plan=4',
+      formData({ fromPlan: { id: 4, name: 'plan four' } }))
+    api.form.mockImplementation(() => Promise.resolve(formData()))
+    await harness.navigateByUrl('/cases/new')
+    await settle()
+    expect(api.form).toHaveBeenLastCalledWith(null, null)
+    expect(component.data()?.fromPlan).toBeNull()
+    component.form.controls.summary.setValue('x')
+    await component.save()
+    expect((api.save.mock.calls[0] as unknown as unknown[])[3]).toBeNull()
+  })
+
+  it('keeps what was typed and only updates the plan when from_plan changes', async () => {
+    const { api, harness, settle, component } = await setup('/cases/new?from_plan=4',
+      formData({ fromPlan: { id: 4, name: 'plan four' } }))
+    component.onSummaryTyped('typed text')
+    api.form.mockImplementation(() => Promise.resolve(formData({ fromPlan: { id: 5, name: 'plan five' } })))
+    await harness.navigateByUrl('/cases/new?from_plan=5')
+    await settle()
+    expect(api.form).toHaveBeenLastCalledWith(null, '5')
+    expect(component.form.controls.summary.value).toBe('typed text')
+    expect(component.hasUnsavedChanges()).toBe(true)
+    expect(component.data()?.fromPlan).toEqual({ id: 5, name: 'plan five' })
+    await component.save()
+    expect((api.save.mock.calls[0] as unknown as unknown[])[3]).toBe(5)
   })
 
   it('reloads the categories when the product changes and ignores an outdated response', async () => {

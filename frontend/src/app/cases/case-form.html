@@ -17,7 +17,7 @@
                 <mat-error>{{ form.controls.summary.errors?.['server'] || ('This field is required.' | t) }}</mat-error>
               </mat-form-field>
             } @else {
-              <app-autocomplete #summaryBox [label]="'Summary' | t" [search]="findCases" [value]="data.values.summary"
+              <app-autocomplete [keepText]="true" [label]="'Summary' | t" [search]="findCases" [value]="data.values.summary"
                 (picked)="onSummaryPicked($event)" (typed)="onSummaryTyped($event)" />
               @if (form.controls.summary.touched && form.controls.summary.errors; as errors) {
                 <div class="error" role="alert">{{ errors['server'] || ('This field is required.' | t) }}</div>
