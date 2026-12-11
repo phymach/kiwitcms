@@ -41,7 +41,7 @@ export class CaseDetail {
   readonly date = formatDate
   readonly duration = formatDuration
 
-  readonly editUrl = computed(() => `/cases/${this.testCase()?.id}/edit/`)
+  readonly editUrl = computed(() => `/case/${this.testCase()?.id}/edit/`)
   readonly canEdit = computed(() => this.testCase()?.menu.some(item => item.url === this.editUrl()) ?? false)
   readonly tagsQuery = computed(() => ({ case: this.testCase()?.id }))
   readonly bugsQuery = computed(() => ({ execution__case: this.testCase()?.id, is_defect: true }))

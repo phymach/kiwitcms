@@ -188,14 +188,14 @@ describe('CaseDetail', () => {
     const { settle, element } = await setup('/case/3', id => Promise.resolve(detail(id)))
     await settle()
     expect(element().querySelector('h1')?.textContent).toContain('TC-3: case 3')
-    expect(element().querySelector('a[href="/cases/3/edit/"]')).toBeNull()
+    expect(element().querySelector('a[href="/case/3/edit/"]')).toBeNull()
   })
 
   it('has an edit button when the menu has the edit URL', async () => {
     const { settle, element } = await setup('/case/3',
-      id => Promise.resolve(detail(id, [{ label: 'Edit', url: `/cases/${id}/edit/` }])))
+      id => Promise.resolve(detail(id, [{ label: 'Edit', url: `/case/${id}/edit/` }])))
     await settle()
-    expect(element().querySelector('a[href="/cases/3/edit/"]')).not.toBeNull()
+    expect(element().querySelector('a[href="/case/3/edit/"]')).not.toBeNull()
   })
 
   it('ignores the response for a previous id and drops its data', async () => {
