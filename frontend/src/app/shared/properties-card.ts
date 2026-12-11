@@ -117,7 +117,7 @@ export class PropertiesCard {
   async add(text: string): Promise<void> {
     const property = parseProperty(text)
     if (!property) {
-      this.notify.error(this.i18n.t('name=value'))
+      this.notify.error(this.i18n.t('Enter the parameter as name=value, both parts are required'))
       return
     }
     await this.change(`${this.model()}.add_property`, [this.objectId(), property.name, property.value], true)

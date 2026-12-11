@@ -2490,6 +2490,10 @@ msgid "Column visibility"
 msgstr ""
 
 #: tcms/ui_api/strings.py
+msgid "Enter the parameter as name=value, both parts are required"
+msgstr ""
+
+#: tcms/ui_api/strings.py
 msgid "Failed"
 msgstr ""
 

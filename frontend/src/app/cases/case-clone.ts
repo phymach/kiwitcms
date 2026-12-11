@@ -39,6 +39,8 @@ export class CaseClone implements OnInit {
   readonly data = signal<CaseCloneData | null>(null)
   readonly status = signal(0)
   readonly busy = signal(false)
+  /** while the data is being loaded */
+  readonly loading = signal(true)
   readonly uncheckedCases = signal<ReadonlySet<number>>(new Set())
   readonly uncheckedPlans = signal<ReadonlySet<number>>(new Set())
 
@@ -100,6 +102,7 @@ export class CaseClone implements OnInit {
 
   private async load(ids: string[]): Promise<void> {
     const current = ++this.loads
+    this.loading.set(true)
     try {
       const data = await this.api.cloneData(ids)
       if (current !== this.loads) {
@@ -112,6 +115,10 @@ export class CaseClone implements OnInit {
     } catch (error) {
       if (current === this.loads) {
         this.status.set(errorStatus(error))
+      }
+    } finally {
+      if (current === this.loads) {
+        this.loading.set(false)
       }
     }
   }

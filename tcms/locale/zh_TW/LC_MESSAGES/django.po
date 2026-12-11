@@ -1610,7 +1610,7 @@ msgstr "用逗號分隔變數"
 
 #: tcms/testcases/templates/testcases/search.html:168
 msgid "Last modified"
-msgstr ""
+msgstr "最後修改"
 
 #: tcms/testcases/templates/testcases/search.html:183
 msgid "Select"
@@ -2452,6 +2452,10 @@ msgstr "清除"
 #: tcms/ui_api/strings.py
 msgid "Column visibility"
 msgstr "顯示欄位"
+
+#: tcms/ui_api/strings.py
+msgid "Enter the parameter as name=value, both parts are required"
+msgstr "請以「名稱=值」的格式輸入參數，兩個部分都必須填寫"
 
 #: tcms/ui_api/strings.py
 msgid "Failed"

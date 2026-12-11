@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked, viewChild } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatCardModule } from '@angular/material/card'
 import { MatIconModule } from '@angular/material/icon'
@@ -72,7 +72,7 @@ export function canAddPlan(planId: number, current: { id: number }[]): boolean {
           <div class="add no-print">
             <app-autocomplete [label]="'Test plans' | t" [search]="search" [minLength]="1"
               (picked)="selected.set($event)" (typed)="selected.set(null)" />
-            <button matIconButton type="button" (click)="add()" [disabled]="!selected()"
+            <button matIconButton type="button" (click)="add()" [disabled]="!canSubmit()"
               [attr.aria-label]="'Add' | t" [title]="'Add' | t"><mat-icon>add</mat-icon></button>
           </div>
         }
@@ -92,6 +92,12 @@ export class CasePlans {
   readonly rows = signal<CasePlanRow[]>([])
   /** chosen in the suggestions, waits for the add button */
   readonly selected = signal<Option | null>(null)
+
+  /** a plan which is listed already can't be added again */
+  readonly canSubmit = computed(() => {
+    const plan = this.selected()
+    return !!plan && canAddPlan(plan.id, this.rows())
+  })
 
   private readonly rpc = inject(RpcService)
   private readonly notify = inject(NotifyService)

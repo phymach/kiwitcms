@@ -114,7 +114,9 @@ class TestNewCaseForm(BaseFormTest):
         self.assertIn(
             {"id": first_category.pk, "name": first_category.name}, data["categories"]
         )
-        self.assertIn({"id": self.status.pk, "name": self.status.name}, data["statuses"])
+        self.assertIn(
+            {"id": self.status.pk, "name": self.status.name}, data["statuses"]
+        )
         self.assertIn(
             {"id": self.priority.pk, "name": self.priority.value}, data["priorities"]
         )
@@ -177,10 +179,11 @@ class TestCreateCase(BaseFormTest):
         notify = dict.fromkeys(NOTIFY_FIELDS, True)
         notify["cc_list"] = "info@example.com"
 
+        default_tester = UserFactory()
         with patch("tcms.core.utils.mailto.send_mail") as send_mail:
             response = self.save(
                 self.url,
-                self.values(default_tester=UserFactory().username),
+                self.values(default_tester=default_tester.username),
                 notify,
             )
 
@@ -189,6 +192,8 @@ class TestCreateCase(BaseFormTest):
         args = send_mail.call_args.args
         self.assertIn(f"NEW: TestCase #{case.pk} - {case.summary}", args[0])
         self.assertIn(f"Test case {case.pk} has been created.", args[1])
+        # the author made the last change so isn't notified, the CC list comes last
+        self.assertEqual(args[3], [default_tester.email, "info@example.com"])
 
     def test_create_ignores_author_from_browser(self):
         other = UserFactory()
@@ -223,9 +228,7 @@ class TestCreateCase(BaseFormTest):
         self.assertIsNone(case.testing_duration)
 
     def test_create_stores_default_tester(self):
-        response = self.save(
-            self.url, self.values(default_tester=self.tester.username)
-        )
+        response = self.save(self.url, self.values(default_tester=self.tester.username))
         case = TestCase.objects.get(pk=response.json()["id"])
         self.assertEqual(case.default_tester, self.tester)
 
@@ -499,9 +502,7 @@ class TestEditCaseForm(BaseFormTest):
         for pk in (999999, 10**30):
             with self.subTest(pk=pk):
                 url = reverse("ui-cases-edit", args=[pk])
-                self.assertEqual(
-                    self.client.get(url).status_code, HTTPStatus.NOT_FOUND
-                )
+                self.assertEqual(self.client.get(url).status_code, HTTPStatus.NOT_FOUND)
                 response = self.save(url, self.values())
                 self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 

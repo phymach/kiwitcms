@@ -10,6 +10,7 @@ FRONTEND_STRINGS = (
     _("Cannot connect to the server"),
     _("Clear"),
     _("Column visibility"),
+    _("Enter the parameter as name=value, both parts are required"),
     _("Failed"),
     _("First page"),
     _("Items per page"),

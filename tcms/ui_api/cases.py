@@ -28,6 +28,7 @@ from tcms.ui_api.base import (
 )
 from tcms.ui_api.bootstrap import to_local_iso
 from tcms.ui_api.menu import serialize_menu
+from tcms.ui_api.plans import get_plan
 
 # the fields which can be edited, note that author isn't one of them
 CASE_FIELDS = (
@@ -80,12 +81,8 @@ NotifyForm = modelform_factory(  # pylint: disable=invalid-name
 )
 
 
-def get_case(pk):
-    return get_object_or_404(TestCase, pk=to_pk(pk))
-
-
-def get_plan(pk):
-    return get_object_or_404(TestPlan, pk=to_pk(pk))
+def get_case(pk, queryset=TestCase.objects):
+    return get_object_or_404(queryset, pk=to_pk(pk))
 
 
 def is_int(value):
@@ -122,7 +119,11 @@ def type_errors(values, notify, from_plan):
             lambda value: is_int(value) and 0 <= value <= MAX_SECONDS,
             values.get(field),
         )
-    check("is_automated", lambda value: isinstance(value, bool), values.get("is_automated"))
+    check(
+        "is_automated",
+        lambda value: isinstance(value, bool),
+        values.get("is_automated"),
+    )
 
     for field in NOTIFY_FIELDS:
         check(field, lambda value: isinstance(value, bool), notify.get(field))
@@ -189,7 +190,16 @@ class CaseDetailView(JsonView):
     http_method_names = ["get"]
 
     def get(self, request, pk):
-        case = get_case(pk)
+        case = get_case(
+            pk,
+            TestCase.objects.select_related(
+                "author",
+                "default_tester",
+                "category__product",
+                "case_status",
+                "priority",
+            ),
+        )
         require_permission(request.user, "testcases.view_testcase", case)
 
         return JsonResponse(
@@ -293,9 +303,7 @@ class CaseDetailView(JsonView):
 
         # cloning doesn't respect object permissions
         if user.has_perm("testcases.add_testcase"):
-            items.append(
-                (_("Clone"), reverse("testcases-clone") + f"?c={case.pk}")
-            )
+            items.append((_("Clone"), reverse("testcases-clone") + f"?c={case.pk}"))
 
         items.append(
             (_("History"), reverse("admin:testcases_testcase_history", args=[case.pk]))
@@ -549,11 +557,12 @@ class CloneCaseView(JsonView):
 
         cases = list(form.cleaned_data["case"].order_by("pk"))
         plans = list(form.cleaned_data["plan"].order_by("pk"))
+        new_cases = []
         with transaction.atomic():
             for case in cases:
-                new_case = case.clone(request.user, plans)
+                new_cases.append(case.clone(request.user, plans))
 
-        return self.redirect(new_case, cases, plans)
+        return self.redirect(new_cases[-1], cases, plans)
 
     @staticmethod
     def redirect(new_case, cases, plans):

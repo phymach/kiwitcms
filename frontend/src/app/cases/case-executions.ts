@@ -21,7 +21,7 @@ import { CaseDetailData } from './cases.models'
           <div class="exec-plan">
             <div class="exec-head">
               <button matIconButton type="button" (click)="toggle(plans, group.plan.id)"
-                [attr.aria-expanded]="plans().has(group.plan.id)" [attr.aria-label]="('Show more' | t) + ' TP-' + group.plan.id">
+                [attr.aria-expanded]="plans().has(group.plan.id)" [attr.aria-label]="((plans().has(group.plan.id) ? 'Show less' : 'Show more') | t) + ' TP-' + group.plan.id">
                 <mat-icon>{{ plans().has(group.plan.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
               </button>
               <a [appLink]="'/plan/' + group.plan.id + '/'">TP-{{ group.plan.id }}: {{ group.plan.name }}</a>
@@ -32,7 +32,7 @@ import { CaseDetailData } from './cases.models'
                   <div class="exec-row">
                     @if (execution.bugs.length || execution.comments.length) {
                       <button matIconButton type="button" (click)="toggle(details, execution.id)"
-                        [attr.aria-expanded]="details().has(execution.id)" [attr.aria-label]="('Show more' | t) + ' TE-' + execution.id">
+                        [attr.aria-expanded]="details().has(execution.id)" [attr.aria-label]="((details().has(execution.id) ? 'Show less' : 'Show more') | t) + ' TE-' + execution.id">
                         <mat-icon>{{ details().has(execution.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
                       </button>
                     } @else {

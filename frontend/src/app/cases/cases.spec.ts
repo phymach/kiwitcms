@@ -14,6 +14,7 @@ import { PlansApi } from '../plans/plans.api'
 import { CaseComponents } from './case-components'
 import { CaseClone, checkedIds } from './case-clone'
 import { CaseDetail } from './case-detail'
+import { CaseExecutions } from './case-executions'
 import { CaseForm, assignErrors, cancelUrl } from './case-form'
 import { CasePlans, canAddPlan } from './case-plans'
 import { CaseSearch } from './case-search'
@@ -281,12 +282,56 @@ describe('CasePlans', () => {
     expect(calls('TestPlan.add_case')).toEqual([['TestPlan.add_case', [2, 7]]])
   })
 
+  it('disables the add button for a plan which is listed already', async () => {
+    const { fixture, settle } = setup()
+    await settle()
+    const button = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.add button')!
+    expect(button().disabled).toBe(true)
+    fixture.componentInstance.selected.set({ id: 1, name: 'TP-1: plan 1' })
+    await settle()
+    expect(button().disabled).toBe(true)
+    fixture.componentInstance.selected.set({ id: 2, name: 'TP-2: plan 2' })
+    await settle()
+    expect(button().disabled).toBe(false)
+  })
+
   it('shows no add or remove without permission', async () => {
     const { fixture, settle } = setup(false, false)
     await settle()
     const element = fixture.nativeElement as HTMLElement
     expect(element.querySelector('app-autocomplete')).toBeNull()
     expect(element.querySelector('button')).toBeNull()
+  })
+})
+
+describe('CaseExecutions', () => {
+  const groups: CaseDetailData['executions'] = [{
+    plan: { id: 4, name: 'plan four' },
+    executions: [{
+      id: 9, runId: 6, runSummary: 'run six', status: { name: 'PASSED', icon: 'fa fa-check', color: 'green' },
+      testedBy: 'tester', stopDate: null, bugs: [], comments: []
+    }]
+  }]
+
+  it('is collapsed by default and expands', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: I18nService, useValue: { t: (text: string) => text } }]
+    })
+    const fixture = TestBed.createComponent(CaseExecutions)
+    fixture.componentRef.setInput('groups', groups)
+    fixture.detectChanges()
+    const element = fixture.nativeElement as HTMLElement
+    const button = () => element.querySelector<HTMLButtonElement>('.exec-head button')!
+    expect(element.textContent).toContain('TP-4: plan four')
+    expect(element.textContent).not.toContain('TE-9')
+    expect(button().getAttribute('aria-expanded')).toBe('false')
+    expect(button().getAttribute('aria-label')).toBe('Show more TP-4')
+
+    button().click()
+    fixture.detectChanges()
+    expect(element.textContent).toContain('TE-9')
+    expect(button().getAttribute('aria-expanded')).toBe('true')
+    expect(button().getAttribute('aria-label')).toBe('Show less TP-4')
   })
 })
 
@@ -640,6 +685,31 @@ describe('CaseClone', () => {
     await settle()
     expect(api.clone).toHaveBeenCalledWith([3, 5], [8, 9])
     expect(TestBed.inject(Router).url).toBe('/plan/8')
+  })
+
+  it('shows a progress bar while the data is loading', async () => {
+    let resolve!: (data: CaseCloneData) => void
+    const pending = new Promise<CaseCloneData>(done => { resolve = done })
+    const api = { cloneData: vi.fn(() => pending), clone: vi.fn() }
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'cases/clone', component: CaseClone }]),
+        { provide: UrlSerializer, useClass: SlashlessUrlSerializer },
+        { provide: CasesApi, useValue: api },
+        { provide: I18nService, useValue: { t: (text: string) => text } },
+        { provide: NotifyService, useValue: {} }
+      ]
+    })
+    const harness = await RouterTestingHarness.create('/cases/clone?c=3')
+    harness.detectChanges()
+    const element = harness.routeNativeElement as HTMLElement
+    expect(element.querySelector('mat-progress-bar')).not.toBeNull()
+    resolve(cloneData())
+    await harness.fixture.whenStable()
+    await new Promise(r => setTimeout(r))
+    harness.detectChanges()
+    expect(element.querySelector('mat-progress-bar')).toBeNull()
+    expect(element.textContent).toContain('TC-3')
   })
 
   it('shows one toggle per plan and case', async () => {
