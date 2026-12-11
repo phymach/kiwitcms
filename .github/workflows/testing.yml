@@ -53,6 +53,7 @@ jobs:
 
           pip install -r requirements/devel.txt
           pushd tcms/ && npm install --dev && ./node_modules/.bin/webpack && popd
+          pushd frontend/ && npm ci && npm run build && popd
           pushd tcms/ && ./npm-install && popd
 
           export LANG=en-us
@@ -112,6 +113,7 @@ jobs:
           sudo apt-get install gettext
           pip install -r requirements/devel.txt
           pushd tcms/ && npm install --dev && ./node_modules/.bin/webpack && popd
+          pushd frontend/ && npm ci && npm run build && popd
           pushd tcms/ && ./npm-install && popd
 
       - name: Run test
@@ -161,6 +163,7 @@ jobs:
 
           pip install -r requirements/devel.txt
           pushd tcms/ && npm install --dev && ./node_modules/.bin/webpack && popd
+          pushd frontend/ && npm ci && npm run build && popd
           pushd tcms/ && ./npm-install && popd
 
           export LANG=en-us
@@ -218,6 +221,7 @@ jobs:
           pip install -r requirements/devel.txt
           pip install -r requirements/mariadb.txt
           pushd tcms/ && npm install --dev && ./node_modules/.bin/webpack && popd
+          pushd frontend/ && npm ci && npm run build && popd
           pushd tcms/ && ./npm-install && popd
 
           export LANG=sl-si
@@ -272,6 +276,7 @@ jobs:
           pip install -r requirements/devel.txt
           pip install -r requirements/postgres.txt
           pushd tcms/ && npm install --dev && ./node_modules/.bin/webpack && popd
+          pushd frontend/ && npm ci && npm run build && popd
           pushd tcms/ && ./npm-install && popd
 
           export LANG=fr-fr

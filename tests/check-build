@@ -78,6 +78,7 @@ set -e
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/locale"
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/static"
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/static/js/bundle.js"
+tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/static/ng/index.html"
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/templates"
 
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testcases/static"

@@ -1635,27 +1635,27 @@ msgstr "複製測試計畫"
 
 #: tcms/testplans/templates/testplans/clone.html:21
 msgid "Cloned successfully"
-msgstr ""
+msgstr "複製成功"
 
 #: tcms/testplans/templates/testplans/clone.html:65
 msgid "Link"
-msgstr ""
+msgstr "連結"
 
 #: tcms/testplans/templates/testplans/clone.html:66
 msgid "existing TCs"
-msgstr ""
+msgstr "現有測試案例"
 
 #: tcms/testplans/templates/testplans/clone.html:72
 msgid "None"
-msgstr ""
+msgstr "無"
 
 #: tcms/testplans/templates/testplans/clone.html:73
 msgid "parent of new TP"
-msgstr ""
+msgstr "新測試計畫的上層"
 
 #: tcms/testplans/templates/testplans/clone.html:83
 msgid "Cloning ..."
-msgstr ""
+msgstr "複製中…"
 
 #: tcms/testplans/templates/testplans/get.html:25
 #: tcms/testruns/templates/testruns/get.html:23
@@ -1801,7 +1801,7 @@ msgstr "測試計畫名稱"
 
 #: tcms/testplans/views.py:152
 msgid "Deep clone"
-msgstr ""
+msgstr "連同子計畫複製"
 
 #: tcms/testruns/admin.py:32
 msgid "Permission denied: TestRun does not belong to you"
@@ -2416,3 +2416,91 @@ msgstr "群組"
 #: trackers_integration/menu.py:4
 msgid "Personal API tokens"
 msgstr "個人 API Tokens"
+
+#: tcms/ui_api/base.py
+msgid "Permission denied"
+msgstr "沒有權限"
+
+#: tcms/ui_api/base.py
+msgid "Login required"
+msgstr "請先登入"
+
+#: tcms/ui_api/base.py
+msgid "Not found"
+msgstr "找不到"
+
+#: tcms/ui_api/plans.py
+msgid "Invalid request"
+msgstr "無效的請求"
+
+#: tcms/templates/app_shell.html
+msgid "JavaScript is required to use this page"
+msgstr "此頁面需要啟用 JavaScript"
+
+#: tcms/ui_api/strings.py
+msgid "Basic information"
+msgstr "基本資料"
+
+#: tcms/ui_api/strings.py
+msgid "Cannot connect to the server"
+msgstr "無法連線到伺服器"
+
+#: tcms/ui_api/strings.py
+msgid "Clear"
+msgstr "清除"
+
+#: tcms/ui_api/strings.py
+msgid "Column visibility"
+msgstr "顯示欄位"
+
+#: tcms/ui_api/strings.py
+msgid "Failed"
+msgstr "失敗"
+
+#: tcms/ui_api/strings.py
+msgid "First page"
+msgstr "第一頁"
+
+#: tcms/ui_api/strings.py
+msgid "Items per page"
+msgstr "每頁筆數"
+
+#: tcms/ui_api/strings.py
+msgid "Last page"
+msgstr "最後一頁"
+
+#: tcms/ui_api/strings.py
+msgid "Next page"
+msgstr "下一頁"
+
+#: tcms/ui_api/strings.py
+msgid "Please correct the errors above"
+msgstr "請修正上方的錯誤"
+
+#: tcms/ui_api/strings.py
+msgid "Previous page"
+msgstr "上一頁"
+
+#: tcms/ui_api/strings.py
+msgid "Print"
+msgstr "列印"
+
+#: tcms/ui_api/strings.py
+msgid "Select a test plan from the list"
+msgstr "請從清單中選擇測試計畫"
+
+#: tcms/ui_api/strings.py
+msgid "Server error"
+msgstr "伺服器錯誤"
+
+#: tcms/ui_api/strings.py
+msgid "Show less"
+msgstr "顯示較少"
+
+#: tcms/ui_api/strings.py
+msgid "Unexpected error"
+msgstr "發生未預期的錯誤"
+
+#: tcms/ui_api/strings.py
+msgid "You have unsaved changes. Leave this page?"
+msgstr "有尚未儲存的變更，確定要離開此頁嗎？"

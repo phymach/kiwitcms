@@ -33,6 +33,9 @@ RUN sed -i "s/tcms.settings.devel/tcms.settings.product/" manage.py
 # compile tcms/static/js/bundle.js explicitly
 RUN pushd tcms/ && npm install --include=dev && ./node_modules/.bin/webpack && popd
 
+# compile the Angular front-end into tcms/static/ng/
+RUN pushd frontend/ && npm ci && npm run build && rm -rf node_modules && popd
+
 RUN ./tests/check-build && \
     pip3 install --no-cache-dir dist/kiwitcms-*.tar.gz
 

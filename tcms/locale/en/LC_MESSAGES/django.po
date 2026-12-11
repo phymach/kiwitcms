@@ -2452,3 +2452,91 @@ msgstr ""
 #: trackers_integration/menu.py:4
 msgid "Personal API tokens"
 msgstr ""
+
+#: tcms/ui_api/base.py
+msgid "Permission denied"
+msgstr ""
+
+#: tcms/ui_api/base.py
+msgid "Login required"
+msgstr ""
+
+#: tcms/ui_api/base.py
+msgid "Not found"
+msgstr ""
+
+#: tcms/ui_api/plans.py
+msgid "Invalid request"
+msgstr ""
+
+#: tcms/templates/app_shell.html
+msgid "JavaScript is required to use this page"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Basic information"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Cannot connect to the server"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Clear"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Column visibility"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Failed"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "First page"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Items per page"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Last page"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Next page"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Please correct the errors above"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Previous page"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Print"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Select a test plan from the list"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Server error"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Show less"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "Unexpected error"
+msgstr ""
+
+#: tcms/ui_api/strings.py
+msgid "You have unsaved changes. Leave this page?"
+msgstr ""

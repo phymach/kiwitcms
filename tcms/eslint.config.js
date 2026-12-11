@@ -2,7 +2,7 @@ const { globalIgnores } = require('eslint/config')
 const neostandard = require('neostandard')
 
 module.exports = [
-    globalIgnores(['static/js/bundle.js']),
+    globalIgnores(['static/js/bundle.js', 'static/ng/']),
     ...neostandard({
         env: ['browser'],
     }),

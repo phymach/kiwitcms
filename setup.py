@@ -52,6 +52,7 @@ setup(
     packages=find_namespace_packages(
         exclude=[
             "docs*",
+            "frontend*",
             "kiwi_lint*",
             "tests",
             "tcms.settings.test",
