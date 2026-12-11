@@ -8,7 +8,8 @@ html {
       plain-family: 'system-ui, "Segoe UI", Roboto, "Microsoft JhengHei", "Noto Sans TC", sans-serif',
       brand-family: 'system-ui, "Segoe UI", Roboto, "Microsoft JhengHei", "Noto Sans TC", sans-serif'
     ),
-    density: -2
+    // anything lower hides the labels of form fields
+    density: -1
   ));
 }
 
