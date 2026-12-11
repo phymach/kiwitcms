@@ -1,14 +1,20 @@
+import { HttpErrorResponse } from '@angular/common/http'
 import { TestBed } from '@angular/core/testing'
-import { convertToParamMap, provideRouter } from '@angular/router'
+import { convertToParamMap, provideRouter, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { BootstrapService } from '../core/bootstrap.service'
 import { I18nService } from '../core/i18n.service'
 import { NotifyService } from '../core/notify.service'
 import { RpcService } from '../core/rpc.service'
+import { Dialogs } from '../shared/dialogs'
+import { PlansApi } from '../plans/plans.api'
+import { CaseComponents } from './case-components'
+import { CaseDetail } from './case-detail'
+import { CasePlans, canAddPlan } from './case-plans'
 import { CaseSearch } from './case-search'
 import { formFromUrl, formToRpc, formToUrl, withChildPlans } from './case-search-query'
 import { CasesApi } from './cases.api'
-import { CaseSearchOptions, CaseSearchRecord } from './cases.models'
+import { CaseDetailData, CaseSearchOptions, CaseSearchRecord } from './cases.models'
 
 describe('case search query', () => {
   const plans = [{ id: 1, name: 'a', parent: null }, { id: 2, name: 'b', parent: 1 },
@@ -130,5 +136,194 @@ describe('CaseSearch', () => {
     const { call, settle } = await setup('/cases/search', () => Promise.resolve([]))
     await settle()
     expect(call.mock.calls.map(([method]) => method)).toEqual(['TestCase.filter'])
+  })
+})
+
+describe('canAddPlan', () => {
+  it('a plan can be added only once', () => {
+    expect(canAddPlan(2, [{ id: 1 }])).toBe(true)
+    expect(canAddPlan(1, [{ id: 1 }])).toBe(false)
+  })
+})
+
+describe('CaseDetail', () => {
+  const detail = (id: number, menu: CaseDetailData['menu'] = []): CaseDetailData => ({
+    id, summary: `case ${id}`, html: '<p>text</p>', notes: '', author: { id: 1, username: 'a' }, defaultTester: null,
+    product: { id: 1, name: 'p' }, category: 'c', status: { name: 'CONFIRMED', isConfirmed: true }, priority: 'P1',
+    createDate: '2026-01-01T00:00:00', setupDuration: null, testingDuration: null, expectedDuration: 0,
+    isAutomated: false, script: '', arguments: '', requirement: '', extraLink: null, executions: [], attachments: [], menu
+  })
+
+  function deferred<T>() {
+    let resolve!: (value: T) => void
+    const promise = new Promise<T>(r => resolve = r)
+    return { promise, resolve }
+  }
+
+  async function setup(url: string, load: (id: number) => Promise<CaseDetailData>) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'case/:id', component: CaseDetail }], withComponentInputBinding()),
+        { provide: CasesApi, useValue: { case: load } },
+        { provide: RpcService, useValue: { call: () => Promise.resolve([]) } },
+        { provide: BootstrapService, useValue: { data: { defaultPageSize: 20 }, can: () => true } },
+        { provide: I18nService, useValue: { t: (text: string) => text } },
+        { provide: NotifyService, useValue: { failure: vi.fn(), error: vi.fn() } }
+      ]
+    })
+    const harness = await RouterTestingHarness.create(url)
+    const settle = async () => { await harness.fixture.whenStable(); await new Promise(r => setTimeout(r)); harness.detectChanges() }
+    const element = () => harness.routeNativeElement as HTMLElement
+    return { harness, settle, element }
+  }
+
+  it('shows the error page on 404 and no case', async () => {
+    const { settle, element } = await setup('/case/9', () => Promise.reject(new HttpErrorResponse({ status: 404 })))
+    await settle()
+    expect(element().textContent).toContain('Page not found')
+    expect(element().querySelector('h1')?.textContent).not.toContain('TC-')
+  })
+
+  it('has no edit button when the menu has no edit URL', async () => {
+    const { settle, element } = await setup('/case/3', id => Promise.resolve(detail(id)))
+    await settle()
+    expect(element().querySelector('h1')?.textContent).toContain('TC-3: case 3')
+    expect(element().querySelector('a[href="/cases/3/edit/"]')).toBeNull()
+  })
+
+  it('has an edit button when the menu has the edit URL', async () => {
+    const { settle, element } = await setup('/case/3',
+      id => Promise.resolve(detail(id, [{ label: 'Edit', url: `/cases/${id}/edit/` }])))
+    await settle()
+    expect(element().querySelector('a[href="/cases/3/edit/"]')).not.toBeNull()
+  })
+
+  it('ignores the response for a previous id and drops its data', async () => {
+    const pending = new Map([[1, deferred<CaseDetailData>()], [2, deferred<CaseDetailData>()]])
+    const { harness, settle, element } = await setup('/case/1', id => pending.get(id)!.promise)
+    await harness.navigateByUrl('/case/2')
+    await settle()
+    pending.get(2)!.resolve(detail(2))
+    await settle()
+    pending.get(1)!.resolve(detail(1))
+    await settle()
+    expect(element().querySelector('h1')?.textContent).toContain('TC-2: case 2')
+  })
+
+  it('does not keep the previous case while the next one loads', async () => {
+    const next = deferred<CaseDetailData>()
+    const { harness, settle, element } = await setup('/case/1', id => id === 1 ? Promise.resolve(detail(1)) : next.promise)
+    await settle()
+    expect(element().querySelector('h1')?.textContent).toContain('TC-1')
+    await harness.navigateByUrl('/case/2')
+    await settle()
+    expect(element().querySelector('h1')).toBeNull()
+  })
+})
+
+describe('CasePlans', () => {
+  const plan = (id: number) => ({ id, name: `plan ${id}`, author__username: 'a', type__name: 't', product__name: 'p' })
+
+  function setup(canAdd = true, canRemove = true, confirmed = true) {
+    const call = vi.fn((method: string) => Promise.resolve(method === 'TestPlan.filter' ? [plan(1)] : null))
+    const confirm = vi.fn(() => Promise.resolve(confirmed))
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: RpcService, useValue: { call } },
+        { provide: PlansApi, useValue: { findPlans: () => Promise.resolve([]) } },
+        { provide: Dialogs, useValue: { confirm } },
+        { provide: I18nService, useValue: { t: (text: string) => text } },
+        { provide: NotifyService, useValue: { failure: vi.fn(), error: vi.fn() } }
+      ]
+    })
+    const fixture = TestBed.createComponent(CasePlans)
+    fixture.componentRef.setInput('caseId', 7)
+    fixture.componentRef.setInput('canAdd', canAdd)
+    fixture.componentRef.setInput('canRemove', canRemove)
+    const settle = async () => { await fixture.whenStable(); await new Promise(r => setTimeout(r)); fixture.detectChanges() }
+    const calls = (method: string) => call.mock.calls.filter(([m]) => m === method)
+    return { fixture, call, calls, confirm, settle }
+  }
+
+  it('asks before removing the case from a plan', async () => {
+    const { fixture, calls, confirm, settle } = setup(true, true, false)
+    await settle()
+    await fixture.componentInstance.remove(fixture.componentInstance.rows()[0])
+    expect(confirm).toHaveBeenCalled()
+    expect(calls('TestPlan.remove_case')).toEqual([])
+  })
+
+  it('removes after the confirmation', async () => {
+    const { fixture, call, confirm, settle } = setup()
+    await settle()
+    await fixture.componentInstance.remove(fixture.componentInstance.rows()[0])
+    expect(confirm).toHaveBeenCalled()
+    expect(call).toHaveBeenCalledWith('TestPlan.remove_case', [1, 7])
+  })
+
+  it('does not add a plan twice', async () => {
+    const { fixture, calls, settle } = setup()
+    await settle()
+    fixture.componentInstance.selected.set({ id: 1, name: 'TP-1: plan 1' })
+    await fixture.componentInstance.add()
+    expect(calls('TestPlan.add_case')).toEqual([])
+    fixture.componentInstance.selected.set({ id: 2, name: 'TP-2: plan 2' })
+    await fixture.componentInstance.add()
+    expect(calls('TestPlan.add_case')).toEqual([['TestPlan.add_case', [2, 7]]])
+  })
+
+  it('shows no add or remove without permission', async () => {
+    const { fixture, settle } = setup(false, false)
+    await settle()
+    const element = fixture.nativeElement as HTMLElement
+    expect(element.querySelector('app-autocomplete')).toBeNull()
+    expect(element.querySelector('button')).toBeNull()
+  })
+})
+
+describe('CaseComponents', () => {
+  function setup(canAdd: boolean, canRemove: boolean) {
+    const call = vi.fn((method: string) => Promise.resolve(method === 'Component.filter' ? [{ id: 4, name: 'comp' }] : null))
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RpcService, useValue: { call } },
+        { provide: I18nService, useValue: { t: (text: string) => text } },
+        { provide: NotifyService, useValue: { failure: vi.fn(), error: vi.fn() } }
+      ]
+    })
+    const fixture = TestBed.createComponent(CaseComponents)
+    fixture.componentRef.setInput('caseId', 7)
+    fixture.componentRef.setInput('productId', 2)
+    fixture.componentRef.setInput('canAdd', canAdd)
+    fixture.componentRef.setInput('canRemove', canRemove)
+    const settle = async () => { await fixture.whenStable(); await new Promise(r => setTimeout(r)); fixture.detectChanges() }
+    return { fixture, call, settle }
+  }
+
+  it('shows no add or remove without permission', async () => {
+    const { fixture, settle } = setup(false, false)
+    await settle()
+    const element = fixture.nativeElement as HTMLElement
+    expect(element.textContent).toContain('comp')
+    expect(element.querySelector('app-autocomplete')).toBeNull()
+    expect(element.querySelector('button')).toBeNull()
+  })
+
+  it('shows add and remove with permission', async () => {
+    const { fixture, settle } = setup(true, true)
+    await settle()
+    const element = fixture.nativeElement as HTMLElement
+    expect(element.querySelector('app-autocomplete')).not.toBeNull()
+    expect(element.querySelector('button')).not.toBeNull()
+  })
+
+  it('adds and removes through the RPC methods', async () => {
+    const { fixture, call, settle } = setup(true, true)
+    await settle()
+    await fixture.componentInstance.add('new')
+    await fixture.componentInstance.remove({ id: 4 })
+    expect(call).toHaveBeenCalledWith('TestCase.add_component', [7, 'new'])
+    expect(call).toHaveBeenCalledWith('TestCase.remove_component', [7, 4])
   })
 })

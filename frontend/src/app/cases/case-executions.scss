@@ -1,0 +1,8 @@
+app-case-executions {
+  .exec-plan { border-bottom: 1px solid #eef2ee; padding: 2px 0; }
+  .exec-head { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+  .exec { padding-left: 32px; }
+  .exec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 2px 0; overflow-wrap: anywhere; }
+  .exec-details { padding: 0 0 8px 40px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+  .placeholder { display: inline-block; width: 40px; }
+}

@@ -1,0 +1,9 @@
+.heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.spacer { flex: 1; }
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+dt { font-weight: 600; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 959px) { .layout { grid-template-columns: minmax(0, 1fr); } }
