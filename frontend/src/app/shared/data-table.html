@@ -1,0 +1,84 @@
+<div class="row toolbar no-print">
+  <ng-content />
+  <button matIconButton type="button" (click)="export('csv')" title="CSV" aria-label="CSV"><mat-icon>list_alt</mat-icon></button>
+  <button matIconButton type="button" (click)="export('excel')" title="Excel" aria-label="Excel"><mat-icon>grid_on</mat-icon></button>
+  <button matIconButton type="button" (click)="export('pdf')" title="PDF" aria-label="PDF"><mat-icon>picture_as_pdf</mat-icon></button>
+  <button matIconButton type="button" (click)="export('print')" [title]="'Print' | t" [attr.aria-label]="'Print' | t"><mat-icon>print</mat-icon></button>
+  <button matIconButton type="button" [matMenuTriggerFor]="columnMenu" [title]="'Column visibility' | t" [attr.aria-label]="'Column visibility' | t">
+    <mat-icon>visibility</mat-icon>
+  </button>
+  <mat-menu #columnMenu="matMenu">
+    @for (column of columns(); track column.key) {
+      <button mat-menu-item type="button" role="menuitemcheckbox" [attr.aria-checked]="!hidden().has(column.key)"
+        (click)="toggleColumn(column.key); $event.stopPropagation()">
+        <mat-icon>{{ hidden().has(column.key) ? 'check_box_outline_blank' : 'check_box' }}</mat-icon>{{ column.label }}
+      </button>
+    }
+  </mat-menu>
+</div>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th class="narrow no-print">
+          <mat-checkbox [checked]="allSelected()" (change)="toggleAll()" [aria-label]="'All' | t" />
+        </th>
+        <th class="narrow no-print"></th>
+        @for (column of visibleColumns(); track column.key) {
+          <th [attr.aria-sort]="ariaSort(column)">
+            <button type="button" class="sort" (click)="sort(column)">
+              {{ column.label }}
+              @if (sortKey() === column.key) {
+                <span class="material-icons" aria-hidden="true">{{ ascending() ? 'arrow_upward' : 'arrow_downward' }}</span>
+              }
+            </button>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of visible(); track item.row.id) {
+        <tr [class.child]="item.depth > 0">
+          <td class="no-print">
+            <mat-checkbox [checked]="selected().has(item.row.id)" (change)="toggleSelected(item.row.id)" [aria-label]="'ID ' + item.row.id" />
+          </td>
+          <td class="no-print" [style.padding-left.px]="4 + item.depth * 16">
+            @if (hasChildren(item.row)) {
+              <button type="button" class="expand" (click)="toggleExpanded(item.row.id)"
+                [attr.aria-expanded]="expanded().has(item.row.id)" [attr.aria-label]="'Show more' | t">
+                <span class="material-icons" aria-hidden="true">{{ expanded().has(item.row.id) ? 'expand_more' : 'chevron_right' }}</span>
+              </button>
+            }
+          </td>
+          @for (column of visibleColumns(); track column.key) {
+            <td>
+              <span [class.strike]="column.strike?.(item.row)">
+                @if (column.link; as link) {
+                  <a [appLink]="link(item.row)">{{ column.text(item.row) }}</a>
+                } @else {
+                  {{ column.text(item.row) }}
+                }
+              </span>
+              @if (column.warning?.(item.row); as warning) {
+                <span class="material-icons warning" role="img" [title]="warning" [attr.aria-label]="warning">warning_amber</span>
+              }
+            </td>
+          }
+        </tr>
+      } @empty {
+        @if (!loading()) {
+          <tr><td [attr.colspan]="visibleColumns().length + 2">{{ 'No records found' | t }}</td></tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="muted count">{{ rows().length }} {{ 'records' | t }}</p>
+<mat-paginator [length]="forest().roots.length" [pageIndex]="pageIndex()" [pageSize]="pageSize()" [pageSizeOptions]="pageSizes"
+  showFirstLastButtons (page)="onPage($event)" />
