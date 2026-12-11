@@ -30,6 +30,11 @@ interface Row extends CaseSearchRecord {
   components: string[]
 }
 
+/** Identifies a search, independent of the order of the fields and of how the URL writes them */
+function searchKey(form: CaseSearchForm): string {
+  return JSON.stringify(formToUrl(form))
+}
+
 function control<T>(value: T): FormControl<T> {
   return new FormControl<T>(value, { nonNullable: true })
 }
@@ -96,7 +101,7 @@ export class CaseSearch {
   ]
 
   private lastSearch = 0
-  private lastUrl = ''
+  private lastSearchKey = ''
   /** never rejects */
   private optionsLoaded: Promise<void> = Promise.resolve()
 
@@ -106,7 +111,7 @@ export class CaseSearch {
     // also when the URL changes while this page is shown
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const form = formFromUrl(params)
-      if (JSON.stringify(form) !== this.lastUrl) {
+      if (searchKey(form) !== this.lastSearchKey) {
         this.form.setValue(form, { emitEvent: false })
         this.optionsLoaded = this.loadOptions(form.product)
         void this.search()
@@ -125,7 +130,7 @@ export class CaseSearch {
 
   submit(): void {
     const form = this.form.getRawValue()
-    this.lastUrl = JSON.stringify(form)
+    this.lastSearchKey = searchKey(form)
     void this.router.navigate([], {
       relativeTo: this.route, queryParams: formToUrl(form), queryParamsHandling: 'merge', replaceUrl: true
     })
@@ -152,7 +157,7 @@ export class CaseSearch {
   private async search(): Promise<void> {
     const form: CaseSearchForm = this.form.getRawValue()
     const search = ++this.lastSearch
-    this.lastUrl = JSON.stringify(form)
+    this.lastSearchKey = searchKey(form)
     this.loading.set(true)
 
     try {
