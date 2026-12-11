@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http'
 import { Component, input, output } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { FormBuilder } from '@angular/forms'
-import { Router, convertToParamMap, provideRouter, withComponentInputBinding } from '@angular/router'
+import { Router, UrlSerializer, convertToParamMap, provideRouter, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { BootstrapService } from '../core/bootstrap.service'
 import { I18nService } from '../core/i18n.service'
@@ -16,6 +16,7 @@ import { CaseForm, assignErrors, cancelUrl } from './case-form'
 import { CasePlans, canAddPlan } from './case-plans'
 import { CaseSearch } from './case-search'
 import { formFromUrl, formToRpc, formToUrl, withChildPlans } from './case-search-query'
+import { SlashlessUrlSerializer } from '../core/slash-location.strategy'
 import { CasesApi } from './cases.api'
 import { CaseDetailData, CaseFormData, CaseSearchOptions, CaseSearchRecord } from './cases.models'
 import { MarkdownEditor } from '../shared/markdown-editor'
@@ -404,6 +405,7 @@ describe('CaseForm', () => {
           { path: 'case/:id/edit', component: CaseForm },
           { path: 'case/:id', component: DetailStub }
         ], withComponentInputBinding()),
+        { provide: UrlSerializer, useClass: SlashlessUrlSerializer },
         { provide: CasesApi, useValue: api },
         { provide: PlansApi, useValue: { findCases: () => Promise.resolve([]) } },
         { provide: PopupService, useValue: popup },

@@ -245,7 +245,7 @@ export class CaseForm implements OnInit, HasUnsavedChanges {
       const { id } = await this.api.save(this.caseId(), this.form.getRawValue(), this.notifyForm.getRawValue(),
         this.data()?.fromPlan?.id ?? null)
       this.saved = true
-      await this.router.navigateByUrl(`/case/${id}`)
+      await this.router.navigateByUrl(`/case/${id}/`)
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 400 && error.error?.errors) {
         this.errors.set(assignErrors(error.error.errors, [this.form, this.notifyForm]))

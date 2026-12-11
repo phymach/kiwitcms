@@ -1,7 +1,9 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
+import { Component } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { RedirectCommand, provideRouter } from '@angular/router'
+import { RedirectCommand, UrlSerializer, provideRouter } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
 import { authInterceptor } from './auth.interceptor'
 import { BootstrapService } from './bootstrap.service'
 import { errorInterceptor } from './error.interceptor'
@@ -9,7 +11,7 @@ import { REDIRECT_TO_LOGIN, loginUrl } from './login'
 import { permissionGuard } from './permission.guard'
 import { PopupService } from './popup.service'
 import { RpcError, RpcService, unescapeDeep, unescapeHtml } from './rpc.service'
-import { addTrailingSlash } from './slash-location.strategy'
+import { SlashlessUrlSerializer, addTrailingSlash, dropTrailingSlash } from './slash-location.strategy'
 import { UiApiService } from './ui-api.service'
 
 const tick = () => new Promise(resolve => setTimeout(resolve))
@@ -186,5 +188,56 @@ describe('PopupService', () => {
     service.searchTestCases(vi.fn())
     service.clear()
     expect(legacy.addTestCases).toBeUndefined()
+  })
+})
+
+describe('dropTrailingSlash', () => {
+  it.each([
+    ['/', '/'],
+    ['/case/7/', '/case/7'],
+    ['/case/7', '/case/7'],
+    ['/cases/search/?product=1', '/cases/search?product=1'],
+    ['/plan/1/edit/#top', '/plan/1/edit#top'],
+    ['/plan/search/?name=a/', '/plan/search?name=a/']
+  ])('%s', (url, expected) => {
+    expect(dropTrailingSlash(url)).toBe(expected)
+  })
+})
+
+describe('router with URLs which end with a slash', () => {
+  @Component({ template: 'plan detail' }) class PlanDetailStub {}
+  @Component({ template: 'plan search' }) class PlanSearchStub {}
+  @Component({ template: 'case detail' }) class CaseDetailStub {}
+  @Component({ template: 'case edit' }) class CaseEditStub {}
+  @Component({ template: 'cases search' }) class CasesSearchStub {}
+  @Component({ template: 'not found' }) class NotFoundStub {}
+
+  // the shape of app.routes.ts
+  const routes = [
+    { path: 'plan', children: [
+      { path: 'search', component: PlanSearchStub },
+      { path: ':id', component: PlanDetailStub },
+      { path: ':id/:slug', component: PlanDetailStub }
+    ] },
+    { path: 'case', children: [
+      { path: ':id/edit', component: CaseEditStub },
+      { path: ':id', component: CaseDetailStub }
+    ] },
+    { path: 'cases', children: [{ path: 'search', component: CasesSearchStub }] },
+    { path: '**', component: NotFoundStub }
+  ]
+
+  it.each([
+    ['/case/7/', 'case detail'],
+    ['/case/7/edit/', 'case edit'],
+    ['/cases/search/?product=1', 'cases search'],
+    ['/plan/search/', 'plan search'],
+    ['/plan/7/', 'plan detail']
+  ])('%s', async (url, text) => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), { provide: UrlSerializer, useClass: SlashlessUrlSerializer }]
+    })
+    const harness = await RouterTestingHarness.create(url)
+    expect((harness.routeNativeElement as HTMLElement).textContent).toBe(text)
   })
 })
