@@ -234,6 +234,7 @@ export class CaseForm implements OnInit, HasUnsavedChanges {
 
   async save(): Promise<void> {
     this.errors.set([])
+    this.clearServerErrors()
     this.form.markAllAsTouched()
     this.notifyForm.markAllAsTouched()
     if (this.form.invalid || this.notifyForm.invalid || this.saving()) {
@@ -254,6 +255,17 @@ export class CaseForm implements OnInit, HasUnsavedChanges {
       }
     } finally {
       this.saving.set(false)
+    }
+  }
+
+  /** the server decides again, the validators of the client are run again */
+  private clearServerErrors(): void {
+    for (const group of [this.form, this.notifyForm]) {
+      for (const control of Object.values(group.controls)) {
+        if (control.errors?.['server']) {
+          control.updateValueAndValidity({ emitEvent: false })
+        }
+      }
     }
   }
 

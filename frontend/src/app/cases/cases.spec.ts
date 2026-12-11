@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http'
 import { Component, input, output } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { FormBuilder } from '@angular/forms'
 import { Router, UrlSerializer, convertToParamMap, provideRouter, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
@@ -485,24 +486,39 @@ describe('CaseForm', () => {
     }
   })
 
-  it('marks the form dirty when values are typed into the custom inputs', async () => {
+  const editorStub = (harness: RouterTestingHarness) =>
+    harness.routeDebugElement!.query(By.directive(EditorStub)).componentInstance as EditorStub
+
+  it('marks the form dirty when the summary is typed', async () => {
     const { component, element, settle } = await setup('/cases/new')
-    const editor = element().querySelector('app-markdown-editor')!
     const input = element().querySelector('app-autocomplete input') as HTMLInputElement
     input.value = 'typed'
     input.dispatchEvent(new Event('input'))
     await settle()
     expect(component.form.controls.summary.value).toBe('typed')
     expect(component.hasUnsavedChanges()).toBe(true)
-    component.form.markAsPristine()
-    expect(component.hasUnsavedChanges()).toBe(false)
-    component.onText('t')
-    expect(component.hasUnsavedChanges()).toBe(true)
-    component.form.markAsPristine()
-    component.onSetupDuration(5)
-    expect(component.hasUnsavedChanges()).toBe(true)
-    expect(editor).not.toBeNull()
   })
+
+  it('marks the form dirty when the text is typed', async () => {
+    const { harness, component } = await setup('/cases/new')
+    expect(component.hasUnsavedChanges()).toBe(false)
+    editorStub(harness).valueChange.emit('typed text')
+    expect(component.form.controls.text.value).toBe('typed text')
+    expect(component.hasUnsavedChanges()).toBe(true)
+  })
+
+  it.each([['setup', 0, 'setup_duration'], ['testing', 1, 'testing_duration']] as const)(
+    'marks the form dirty when the %s duration is typed', async (_, index, field) => {
+      const { component, element, settle } = await setup('/cases/new')
+      expect(component.hasUnsavedChanges()).toBe(false)
+      const boxes = element().querySelectorAll('app-duration-input')[index].querySelectorAll('input')
+      const minutes = boxes[2] as HTMLInputElement
+      minutes.value = '2'
+      minutes.dispatchEvent(new Event('input'))
+      await settle()
+      expect(component.form.controls[field].value).toBe(120)
+      expect(component.hasUnsavedChanges()).toBe(true)
+    })
 
   it('strips the prefix of a selected summary', async () => {
     const { component } = await setup('/cases/new')
@@ -529,10 +545,31 @@ describe('CaseForm', () => {
   })
 
   it('replaces the text with the template and marks the form dirty', async () => {
-    const { component } = await setup('/cases/new')
+    const { harness, component } = await setup('/cases/new')
+    expect(component.hasUnsavedChanges()).toBe(false)
     component.onTemplate(3)
+    expect(editorStub(harness).shown).toBe('steps')
     expect(component.form.controls.text.value).toBe('steps')
     expect(component.hasUnsavedChanges()).toBe(true)
+  })
+
+  it('lets the server decide again after a failed save', async () => {
+    const { api, component } = await setup('/cases/new')
+    api.save.mockRejectedValueOnce(new HttpErrorResponse({ status: 400, error: { errors: {
+      default_tester: ['unknown user'], product: ['bad product']
+    } } }))
+    component.form.controls.summary.setValue('x')
+    await component.save()
+    expect(component.form.controls.default_tester.errors).toEqual({ server: 'unknown user' })
+    expect(component.form.controls.product.errors).toEqual({ server: 'bad product' })
+    await component.save()
+    expect(api.save).toHaveBeenCalledTimes(2)
+    expect(component.form.controls.default_tester.errors).toBeNull()
+    // the validators of the client stay
+    component.form.controls.category.setValue(null)
+    await component.save()
+    expect(api.save).toHaveBeenCalledTimes(2)
+    expect(component.form.controls.category.errors).toEqual({ required: true })
   })
 
   it('refreshes only the templates after adding one', async () => {
