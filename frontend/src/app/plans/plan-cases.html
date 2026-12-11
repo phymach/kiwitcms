@@ -1,0 +1,157 @@
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <h2>{{ 'Test cases' | t }}</h2>
+
+    <div class="toolbar no-print">
+      @if (order()) {
+        <button matButton="filled" type="button" id="save-order" [disabled]="savingOrder()" (click)="saveOrder()"><mat-icon>check</mat-icon>{{ 'Save' | t }}</button>
+        <button matButton type="button" [disabled]="savingOrder()" (click)="cancelOrdering()">{{ 'Cancel' | t }}</button>
+      } @else {
+        <mat-checkbox [checked]="allSelected()" [indeterminate]="!allSelected() && selectedIds().length > 0" (change)="toggleAll()" [aria-label]="'All' | t" />
+        <button matIconButton type="button" id="bulk-menu" [matMenuTriggerFor]="bulk" [attr.aria-label]="'More' | t"><mat-icon>menu</mat-icon></button>
+
+        <mat-form-field class="select" subscriptSizing="dynamic">
+          <mat-select id="filter-field" [value]="filterField()" (selectionChange)="setFilterField($event.value)" [aria-label]="'Search' | t">
+            @for (field of filterFields; track field[0]) { <mat-option [value]="field[0]">{{ field[1] | t }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="filter" subscriptSizing="dynamic">
+          <mat-icon matPrefix>filter_list</mat-icon>
+          <input matInput id="case-filter" [value]="filterText()" (input)="setFilterText($any($event.target).value)" [placeholder]="'Search' | t" [attr.aria-label]="'Search' | t">
+        </mat-form-field>
+
+        <mat-form-field class="select" subscriptSizing="dynamic">
+          <mat-icon matPrefix>sort</mat-icon>
+          <mat-select id="sort-field" [value]="sortField()" (selectionChange)="sortField.set($event.value)" [aria-label]="'Sort key' | t">
+            @for (field of sortFields; track field[0]) { <mat-option [value]="field[0]">{{ field[1] | t }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <button matIconButton type="button" id="sort-direction" (click)="ascending.set(!ascending())"
+          [title]="(ascending() ? 'Ascending' : 'Descending') | t" [attr.aria-label]="(ascending() ? 'Ascending' : 'Descending') | t">
+          <mat-icon>{{ ascending() ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+        </button>
+        @if (can.reorder) {
+          <button matIconButton type="button" id="reorder" [disabled]="loading()" (click)="startOrdering()" [title]="'Re-order cases' | t" [attr.aria-label]="'Re-order cases' | t">
+            <mat-icon>swap_vert</mat-icon>
+          </button>
+        }
+        @if (can.addToPlan) {
+          <app-autocomplete class="add" [label]="'Search and add test cases' | t" [search]="findCases"
+            (picked)="pickCase($event)" (typed)="pickCase(null)" (entered)="addPicked()" />
+          <button matIconButton type="button" id="add-case" (click)="addPicked()" [title]="'Add' | t" [attr.aria-label]="'Add' | t"><mat-icon>add</mat-icon></button>
+          <button matIconButton type="button" id="advanced-search" (click)="advancedSearch()" [title]="'Advanced search' | t" [attr.aria-label]="'Advanced search' | t"><mat-icon>search</mat-icon></button>
+        }
+      }
+    </div>
+
+    <mat-menu #bulk="matMenu">
+      @if (can.addRun) {
+        <button mat-menu-item type="button" (click)="newRun()"><mat-icon>play_arrow</mat-icon>{{ 'New Test Run' | t }}</button>
+        <mat-divider />
+      }
+      @if (can.addCase) {
+        <a mat-menu-item [appLink]="'/cases/new/?from_plan=' + plan().id"><mat-icon>edit</mat-icon>{{ 'New Test Case' | t }}</a>
+        <button mat-menu-item type="button" (click)="cloneSelected()"><mat-icon>content_copy</mat-icon>{{ 'Clone' | t }}</button>
+        <mat-divider />
+      }
+      @if (can.changeCase) {
+        <button mat-menu-item type="button" [matMenuTriggerFor]="statuses" [matMenuTriggerData]="{ id: undefined }"><mat-icon>rule</mat-icon>{{ 'Status' | t }}</button>
+        <button mat-menu-item type="button" [matMenuTriggerFor]="priorities" [matMenuTriggerData]="{ id: undefined }"><mat-icon>low_priority</mat-icon>{{ 'Priority' | t }}</button>
+        <button mat-menu-item type="button" (click)="updateUser('default_tester')"><mat-icon>person</mat-icon>{{ 'Default tester' | t }}</button>
+        <button mat-menu-item type="button" (click)="updateUser('reviewer')"><mat-icon>person_search</mat-icon>{{ 'Reviewer' | t }}</button>
+        <mat-divider />
+      }
+      @if (can.removeFromPlan) {
+        <button mat-menu-item type="button" (click)="remove()"><mat-icon>delete</mat-icon>{{ 'Delete' | t }}</button>
+      }
+    </mat-menu>
+
+    <mat-menu #statuses="matMenu">
+      <ng-template matMenuContent let-id="id">
+        @for (status of plan().caseStatuses; track status.id) {
+          <button mat-menu-item type="button" (click)="update({ case_status: status.id }, id)">{{ status.name }}</button>
+        }
+      </ng-template>
+    </mat-menu>
+    <mat-menu #priorities="matMenu">
+      <ng-template matMenuContent let-id="id">
+        @for (priority of plan().priorities; track priority.id) {
+          <button mat-menu-item type="button" (click)="update({ priority: priority.id }, id)">{{ priority.value }}</button>
+        }
+      </ng-template>
+    </mat-menu>
+    <mat-menu #single="matMenu">
+      <ng-template matMenuContent let-id="id">
+        @if (can.addCase) {
+          <a mat-menu-item [appLink]="'/cases/clone/?c=' + id">{{ 'Clone' | t }}</a>
+          <mat-divider />
+        }
+        @if (can.changeCase) {
+          <button mat-menu-item type="button" [matMenuTriggerFor]="statuses" [matMenuTriggerData]="{ id: id }">{{ 'Status' | t }}</button>
+          <button mat-menu-item type="button" [matMenuTriggerFor]="priorities" [matMenuTriggerData]="{ id: id }">{{ 'Priority' | t }}</button>
+          <button mat-menu-item type="button" (click)="updateUser('default_tester', id)">{{ 'Default tester' | t }}</button>
+          <mat-divider />
+          <a mat-menu-item [appLink]="'/case/' + id + '/edit/'">{{ 'Edit' | t }}</a>
+          <mat-divider />
+        }
+        @if (can.removeFromPlan) {
+          <button mat-menu-item type="button" (click)="remove(id)">{{ 'Delete' | t }}</button>
+        }
+      </ng-template>
+    </mat-menu>
+
+    @if (loading() || savingOrder()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (order(); as cases) {
+      <div cdkDropList (cdkDropListDropped)="drop($event)" [cdkDropListDisabled]="savingOrder()">
+        @for (tc of cases; track tc.id) {
+          <div class="case sortable" cdkDrag>
+            <button type="button" class="handle" cdkDragHandle [attr.aria-label]="'Re-order cases' | t"><span class="material-icons">drag_indicator</span></button>
+            TC-{{ tc.id }}: {{ tc.summary }}
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="muted"><span class="cases-count">{{ visible().length }}</span> {{ 'records' | t }}</p>
+      @for (tc of visible(); track tc.id) {
+        <div class="case-box" [class.unconfirmed]="!isConfirmed(tc)" [attr.data-testcase-pk]="tc.id">
+          <div class="case">
+            <mat-checkbox class="no-print" [checked]="selected().has(tc.id)" (change)="toggleSelected(tc.id)" [aria-label]="'TC-' + tc.id" />
+            <button type="button" class="expand" (click)="toggleExpanded(tc.id)" [attr.aria-expanded]="expanded().has(tc.id)" [attr.aria-label]="'Show more' | t">
+              <span class="material-icons" aria-hidden="true">{{ expanded().has(tc.id) ? 'expand_more' : 'chevron_right' }}</span>
+            </button>
+            <div class="text">
+              <a [appLink]="'/case/' + tc.id + '/'">TC-{{ tc.id }}: {{ tc.summary }}</a>
+              <div class="info muted">
+                <span [title]="'Status' | t"><mat-icon inline>{{ isConfirmed(tc) ? 'check_box' : 'close' }}</mat-icon> {{ tc.case_status__name }}</span>
+                <span><mat-icon inline>{{ tc.is_automated ? 'settings' : 'pan_tool' }}</mat-icon> {{ (tc.is_automated ? 'Automated' : 'Manual') | t }}</span>
+                <span [title]="'Priority' | t"><mat-icon inline>low_priority</mat-icon> {{ tc.priority__value }}</span>
+                <span [title]="'Category' | t"><mat-icon inline>label</mat-icon> {{ tc.category__name }}</span>
+                <span [title]="'Author' | t"><mat-icon inline>edit</mat-icon> {{ tc.author__username }}</span>
+                @if (isConfirmed(tc)) {
+                  <span [title]="'Default tester' | t"><mat-icon inline>person</mat-icon> {{ tc.default_tester__username || '-' }}</span>
+                } @else {
+                  <span [title]="'Reviewer' | t"><mat-icon inline>person_search</mat-icon> {{ tc.reviewer__username || '-' }}</span>
+                }
+              </div>
+            </div>
+            @if (can.addCase || can.changeCase || can.removeFromPlan) {
+              <button matIconButton type="button" class="no-print case-menu" [matMenuTriggerFor]="single" [matMenuTriggerData]="{ id: tc.id }" [attr.aria-label]="('More' | t) + ' TC-' + tc.id">
+                <mat-icon>more_vert</mat-icon>
+              </button>
+            }
+          </div>
+          @if (expanded().has(tc.id)) {
+            <app-plan-case-row [testCase]="tc" [confirmed]="isConfirmed(tc)" />
+          }
+        </div>
+      } @empty {
+        @if (!loading()) {
+          <p>{{ 'No records found' | t }}</p>
+        }
+      }
+    }
+  </mat-card-content>
+</mat-card>

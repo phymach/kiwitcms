@@ -1,0 +1,86 @@
+@if (status()) {
+  <app-error-page [status]="status()" />
+} @else if (plan(); as plan) {
+  <div class="heading">
+    <h1 [class.inactive]="!plan.isActive">TP-{{ plan.id }}: {{ plan.name }}</h1>
+    @if (!plan.isActive) { <span class="chip">{{ 'Inactive' | t }}</span> }
+    <span class="spacer"></span>
+    @if (canEdit()) {
+      <a matButton="filled" class="no-print" [appLink]="editUrl()"><mat-icon>edit</mat-icon>{{ 'Edit' | t }}</a>
+    }
+    <button matIconButton type="button" class="no-print" id="plan-menu" [matMenuTriggerFor]="menu" [attr.aria-label]="'More' | t"><mat-icon>more_vert</mat-icon></button>
+    <mat-menu #menu="matMenu">
+      @for (item of plan.menu; track $index) {
+        @if (item.separator) {
+          <mat-divider />
+        } @else {
+          <a mat-menu-item [appLink]="item.url ?? ''">{{ item.label }}</a>
+        }
+      }
+    </mat-menu>
+  </div>
+
+  <div class="layout">
+    <div class="main">
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <div #document [class.collapsed]="isLong() && !expanded()"><app-markdown-view [html]="plan.html" /></div>
+          @if (isLong()) {
+            <button matButton type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
+              <mat-icon>{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ (expanded() ? 'Show less' : 'Show more') | t }}
+            </button>
+          }
+        </mat-card-content>
+      </mat-card>
+      <app-plan-cases [plan]="plan" />
+    </div>
+
+    <div class="side">
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <dl>
+            <dt>{{ 'Author' | t }}</dt>
+            <dd><a [appLink]="'/accounts/' + plan.author.id + '/profile/'">{{ plan.author.username }}</a></dd>
+            <dt>{{ 'Created' | t }}</dt>
+            <dd>{{ date(plan.createDate) }}</dd>
+            <dt>{{ 'Product' | t }}</dt>
+            <dd><a [appLink]="'/plan/search/?product=' + plan.product.id">{{ plan.product.name }}</a></dd>
+            <dt>{{ 'Version' | t }}</dt>
+            <dd>{{ plan.version }}</dd>
+            <dt>{{ 'Plan Type' | t }}</dt>
+            <dd>{{ plan.type }}</dd>
+            <dt>{{ 'Reference link' | t }}</dt>
+            <dd>@if (plan.extraLink) { <a [href]="plan.extraLink">{{ plan.extraLink }}</a> } @else { - }</dd>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+
+      @if (plan.tree.length) {
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <h2>{{ 'Test plans' | t }}</h2>
+            <app-plan-tree [nodes]="plan.tree" [current]="plan.id" />
+          </mat-card-content>
+        </mat-card>
+      }
+
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <h2>{{ 'Active test runs' | t }}</h2>
+          @for (run of plan.activeRuns; track run.id) {
+            <div><a [appLink]="'/runs/' + run.id + '/'">TR-{{ run.id }}: {{ run.summary }}</a></div>
+          } @empty {
+            <span class="muted">{{ 'No records found' | t }}</span>
+          }
+          <p class="no-print">
+            <a [appLink]="'/runs/search/?plan=' + plan.id">{{ 'More' | t }}</a> |
+            <a [appLink]="'/runs/search/?plan=' + plan.id + '&running=0'">{{ 'Inactive' | t }}</a>
+          </p>
+        </mat-card-content>
+      </mat-card>
+
+      <app-tags-card model="TestPlan" [objectId]="plan.id" [query]="tagsQuery()" [canAdd]="canAddTag" [canRemove]="canRemoveTag" />
+      <app-attachments-card model="TestPlan" [objectId]="plan.id" [attachments]="plan.attachments" [canAdd]="canAttach" (changed)="reload()" />
+    </div>
+  </div>
+}

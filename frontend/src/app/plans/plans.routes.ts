@@ -22,5 +22,12 @@ export const routes: Routes = [
     path: ':id/edit',
     canDeactivate: [unsavedGuard],
     loadComponent: () => import('./plan-form').then(m => m.PlanForm)
-  }
+  },
+  {
+    path: ':id/clone',
+    canActivate: [permissionGuard('testplans.add_testplan')],
+    loadComponent: () => import('./plan-clone').then(m => m.PlanClone)
+  },
+  { path: ':id', loadComponent: () => import('./plan-detail').then(m => m.PlanDetail) },
+  { path: ':id/:slug', loadComponent: () => import('./plan-detail').then(m => m.PlanDetail) }
 ]

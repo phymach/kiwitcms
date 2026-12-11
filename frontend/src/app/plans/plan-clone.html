@@ -1,0 +1,71 @@
+@if (status()) {
+  <app-error-page [status]="status()" />
+} @else if (data(); as data) {
+  @for (item of rows(); track item.row.id) {
+    <mat-card appearance="outlined" class="clone-row" [attr.data-plan-id]="item.row.id">
+      <mat-card-content [formGroup]="item.form">
+        <h2>
+          @if (done().has(item.row.id)) {
+            <mat-icon inline color="primary" class="cloned" [title]="'Cloned successfully' | t" [attr.aria-label]="'Cloned successfully' | t" aria-hidden="false">check_circle</mat-icon>
+          }
+          {{ item.row.treePrefix }}TP-{{ item.row.id }}: {{ item.row.name }}
+        </h2>
+
+        <div class="form-grid">
+          <mat-form-field class="wide">
+            <mat-label>{{ 'Name' | t }}</mat-label>
+            <input matInput formControlName="name" required maxlength="255">
+            <mat-error>{{ 'This field is required.' | t }}</mat-error>
+          </mat-form-field>
+
+          <div class="field-with-add">
+            <mat-form-field>
+              <mat-label>{{ 'Product' | t }}</mat-label>
+              <mat-select formControlName="product" required (selectionChange)="onProductChange(item.form)">
+                @for (option of products(); track option.id) { <mat-option [value]="option.id">{{ option.name }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            @if (canAddProduct) {
+              <button matIconButton type="button" [disabled]="item.form.disabled" (click)="addProduct(item.row.id, item.form)"
+                [title]="'add new Product' | t" [attr.aria-label]="'add new Product' | t"><mat-icon>add</mat-icon></button>
+            }
+          </div>
+
+          <div class="field-with-add">
+            <mat-form-field>
+              <mat-label>{{ 'Version' | t }}</mat-label>
+              <mat-select formControlName="version" required>
+                @for (option of versionsOf(item.form); track option.id) { <mat-option [value]="option.id">{{ option.name }}</mat-option> }
+              </mat-select>
+              <mat-error>{{ 'This field is required.' | t }}</mat-error>
+            </mat-form-field>
+            @if (canAddVersion) {
+              <button matIconButton type="button" [disabled]="item.form.disabled" (click)="addVersion(item.row.id, item.form)"
+                [title]="'add new Version' | t" [attr.aria-label]="'add new Version' | t"><mat-icon>add</mat-icon></button>
+            }
+          </div>
+
+          <div class="row">
+            {{ 'existing TCs' | t }}:
+            <mat-slide-toggle formControlName="copyTestCases">{{ (item.form.controls.copyTestCases.value ? 'Clone' : 'Link') | t }}</mat-slide-toggle>
+          </div>
+          @if (!data.isTree) {
+            <div class="row">
+              {{ 'parent of new TP' | t }}:
+              <mat-slide-toggle formControlName="isParent">{{ item.form.controls.isParent.value ? 'TP-' + item.row.id : ('None' | t) }}</mat-slide-toggle>
+            </div>
+          }
+        </div>
+
+        @if (errors()[item.row.id]; as error) {
+          <p class="error clone-error" role="alert">{{ error }}</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <button matButton="filled" type="button" id="clone-button" [disabled]="busy()" (click)="clone()">{{ (busy() ? 'Cloning ...' : 'Clone') | t }}</button>
+}
