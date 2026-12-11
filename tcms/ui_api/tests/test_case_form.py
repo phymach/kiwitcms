@@ -288,6 +288,24 @@ class TestCreateCase(BaseFormTest):
         self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
         self.assertIn("default_tester", response.json()["errors"])
 
+    def test_ambiguous_default_tester_is_a_field_error(self):
+        UserFactory(email="same@example.com")
+        UserFactory(email="same@example.com")
+
+        response = self.save(self.url, self.values(default_tester="same@example.com"))
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("default_tester", response.json()["errors"])
+
+    def test_blank_default_tester_is_empty(self):
+        for blank in ("   ", "\t"):
+            with self.subTest(blank=blank):
+                UserFactory(email="")
+                UserFactory(email="")
+                response = self.save(self.url, self.values(default_tester=blank))
+                self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+                case = TestCase.objects.get(pk=response.json()["id"])
+                self.assertIsNone(case.default_tester)
+
     def test_category_of_another_product(self):
         response = self.save(self.url, self.values(category=CategoryFactory().pk))
         self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
@@ -411,6 +429,21 @@ class TestEditCaseForm(BaseFormTest):
         expected = dict.fromkeys(NOTIFY_FIELDS, True)
         expected["cc_list"] = ""
         self.assertEqual(data["notify"], expected)
+
+    def test_numeric_username_roundtrip(self):
+        for username in ("1", "10023"):
+            with self.subTest(username=username):
+                tester = UserFactory(username=username)
+                self.case.default_tester = tester
+                self.case.save()
+
+                data = self.client.get(self.url).json()
+                self.assertEqual(data["values"]["default_tester"], username)
+                response = self.save(self.url, data["values"], data["notify"])
+
+                self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+                self.case.refresh_from_db()
+                self.assertEqual(self.case.default_tester, tester)
 
     def test_edit_without_default_tester(self):
         self.case.default_tester = None

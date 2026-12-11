@@ -79,6 +79,7 @@ class TestSearchOptions(BasePlanCase):
         self.assertIn({"id": active.pk, "name": active.value}, data["priorities"])
 
     def test_search_options_for_product(self):
+        user_should_have_perm(self.tester, "testplans.view_testplan")
         category = CategoryFactory(product=self.product)
         component = ComponentFactory(product=self.product)
         child = TestPlanFactory(product=self.product, parent=self.plan)
@@ -109,6 +110,11 @@ class TestSearchOptions(BasePlanCase):
             {"id": other_component.pk, "name": other_component.name},
             data["components"],
         )
+
+    def test_plans_need_permission_to_view_plans(self):
+        data = self.client.get(self.url, {"product": self.product.pk}).json()
+        self.assertEqual(data["plans"], [])
+        self.assertTrue(data["products"])
 
     def test_invalid_product(self):
         for product in ("abc", "-1", "9" * 30):

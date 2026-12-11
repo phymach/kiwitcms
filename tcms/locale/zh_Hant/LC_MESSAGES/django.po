@@ -2512,3 +2512,7 @@ msgstr "發生未預期的錯誤"
 #: tcms/ui_api/strings.py
 msgid "You have unsaved changes. Leave this page?"
 msgstr "有尚未儲存的變更，確定要離開此頁嗎？"
+
+#: tcms/ui_api/cases.py
+msgid "More than one user has this e-mail address, use the username"
+msgstr "有多位使用者使用此電子郵件地址，請改用使用者名稱"

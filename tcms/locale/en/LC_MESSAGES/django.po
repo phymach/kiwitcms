@@ -2548,3 +2548,7 @@ msgstr ""
 #: tcms/ui_api/strings.py
 msgid "You have unsaved changes. Leave this page?"
 msgstr ""
+
+#: tcms/ui_api/cases.py
+msgid "More than one user has this e-mail address, use the username"
+msgstr ""

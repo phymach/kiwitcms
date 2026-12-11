@@ -145,6 +145,38 @@ def case_data(values, author):
     return data
 
 
+def default_tester_errors(form):
+    """
+    ``UserField`` takes digits for a primary key and e-mail addresses are not
+    unique so the value is made unambiguous before the form sees it.
+    The form is given the primary key of the user whose username is exactly
+    this value. Whitespace is empty. Anything else is left for the field,
+    unless it would find more than one user.
+
+    :return: errors of the field, empty when the form can validate it
+    """
+    value = form.data["default_tester"]
+    if value is None:
+        return {}
+
+    value = value.strip()
+    form.data["default_tester"] = value
+    if not value:
+        return {}
+
+    queryset = form.fields["default_tester"].queryset
+    user = queryset.filter(username=value).first()
+    if user:
+        form.data["default_tester"] = user.pk
+    elif not value.isdigit() and queryset.filter(email=value).count() > 1:
+        return {
+            "default_tester": [
+                _("More than one user has this e-mail address, use the username")
+            ]
+        }
+    return {}
+
+
 def form_errors_of(*forms):
     """
     The errors of all the forms in one object.
@@ -169,10 +201,14 @@ class SearchOptionsView(JsonView):
             product_id = to_pk(request.GET["product"])
             categories = options(Category.objects.filter(product_id=product_id))
             components = options(Component.objects.filter(product_id=product_id))
-            for plan in TestPlan.objects.filter(product_id=product_id).order_by("pk"):
-                plans.append(
-                    {"id": plan.pk, "name": plan.name, "parent": plan.parent_id}
-                )
+            # the legacy page used RPC, which requires this permission
+            if request.user.has_perm("testplans.view_testplan"):
+                for plan in TestPlan.objects.filter(product_id=product_id).order_by(
+                    "pk"
+                ):
+                    plans.append(
+                        {"id": plan.pk, "name": plan.name, "parent": plan.parent_id}
+                    )
 
         return JsonResponse(
             {
@@ -384,7 +420,9 @@ class CaseFormView(JsonView):
         form = TestCaseForm(data, instance=case, request=request)
         form.populate(product_id=to_pk(data["product"]))
 
-        errors = form_errors_of(form, NotifyForm(notify_data))
+        errors = default_tester_errors(form)
+        if not errors:
+            errors = form_errors_of(form, NotifyForm(notify_data))
         if errors:
             return self.form_errors(errors)
 
