@@ -81,9 +81,6 @@ tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/static/js/bundle.js"
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/static/ng/index.html"
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/templates"
 
-tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testcases/static"
-tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testcases/templates"
-
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testruns/static"
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testruns/templates"
 

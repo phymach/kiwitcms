@@ -3,7 +3,7 @@ import { CaseRecord } from './plans.models'
 export type CaseField = 'summary' | 'case_status__name' | 'is_automated' | 'priority__value' | 'category__name' |
   'author__username' | 'default_tester__username' | 'reviewer__username'
 
-/** [field, label], see toolbar_dropdown.html */
+/** [field, label] */
 export const CASE_FIELDS: [CaseField, string][] = [
   ['summary', 'Summary'],
   ['case_status__name', 'Status'],
