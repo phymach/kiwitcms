@@ -5,6 +5,27 @@ from django.http import Http404, JsonResponse
 from django.utils.translation import gettext as _
 from django.views.generic.base import View
 
+# the largest PK which every supported database is able to handle
+MAX_PK = 2**31 - 1
+
+
+def to_pk(value):
+    """
+    Returns a value which is always safe to use in a query. -1 never matches.
+    """
+    try:
+        value = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return -1
+    return value if 0 < value <= MAX_PK else -1
+
+
+def options(queryset, label="name"):
+    result = []
+    for pk, name in queryset.values_list("pk", label):
+        result.append({"id": pk, "name": name})
+    return result
+
 
 def has_permission(user, perm, obj=None):
     """
