@@ -2,6 +2,7 @@ import { Routes } from '@angular/router'
 import { MatPaginatorIntl } from '@angular/material/paginator'
 import { permissionGuard } from '../core/permission.guard'
 import { PaginatorIntl } from '../shared/paginator-intl'
+import { unsavedGuard } from './unsaved.guard'
 
 export const routes: Routes = [
   {
@@ -9,5 +10,17 @@ export const routes: Routes = [
     canActivate: [permissionGuard('testplans.view_testplan')],
     providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntl }],
     loadComponent: () => import('./plan-search').then(m => m.PlanSearch)
+  },
+  {
+    path: 'new',
+    canActivate: [permissionGuard('testplans.add_testplan')],
+    canDeactivate: [unsavedGuard],
+    loadComponent: () => import('./plan-form').then(m => m.PlanForm)
+  },
+  {
+    // the API checks permissions for this particular plan
+    path: ':id/edit',
+    canDeactivate: [unsavedGuard],
+    loadComponent: () => import('./plan-form').then(m => m.PlanForm)
   }
 ]
