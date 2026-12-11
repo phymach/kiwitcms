@@ -24,6 +24,11 @@ export const casesRoutes: Routes = [
     loadComponent: () => import('./case-form').then(m => m.CaseForm)
   },
   {
+    path: 'clone',
+    canActivate: [permissionGuard('testcases.add_testcase')],
+    loadComponent: () => import('./case-clone').then(m => m.CaseClone)
+  },
+  {
     path: 'search',
     canActivate: [permissionGuard('testcases.view_testcase')],
     providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntl }],

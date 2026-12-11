@@ -1,0 +1,28 @@
+@if (status()) {
+  <app-error-page [status]="status()" />
+} @else if (data(); as data) {
+  @if (!data.cases.length) {
+    <p class="error" role="alert">{{ 'At least one TestCase is required' | t }}</p>
+  } @else {
+    @if (data.plans.length) {
+      <h2>{{ 'Add new TC into TP' | t }}</h2>
+      @for (plan of data.plans; track plan.id) {
+        <div class="row">
+          <mat-slide-toggle [checked]="!uncheckedPlans().has(plan.id)" (change)="togglePlan(plan.id, $event.checked)">TP-{{ plan.id }}: {{ plan.name }}</mat-slide-toggle>
+        </div>
+      }
+    }
+
+    <h2>{{ 'Selected TC' | t }}</h2>
+    @for (case of data.cases; track case.id) {
+      <div class="row">
+        <mat-slide-toggle [checked]="!uncheckedCases().has(case.id)" (change)="toggleCase(case.id, $event.checked)">TC-{{ case.id }}: {{ case.summary }}</mat-slide-toggle>
+      </div>
+    }
+
+    @if (busy()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <button matButton="filled" type="button" id="clone-button" [disabled]="busy()" (click)="clone()">{{ (busy() ? 'Cloning ...' : 'Clone') | t }}</button>
+  }
+}

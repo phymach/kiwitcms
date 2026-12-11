@@ -12,6 +12,7 @@ import { RpcService } from '../core/rpc.service'
 import { Dialogs } from '../shared/dialogs'
 import { PlansApi } from '../plans/plans.api'
 import { CaseComponents } from './case-components'
+import { CaseClone, checkedIds } from './case-clone'
 import { CaseDetail } from './case-detail'
 import { CaseForm, assignErrors, cancelUrl } from './case-form'
 import { CasePlans, canAddPlan } from './case-plans'
@@ -19,7 +20,7 @@ import { CaseSearch } from './case-search'
 import { formFromUrl, formToRpc, formToUrl, withChildPlans } from './case-search-query'
 import { SlashlessUrlSerializer } from '../core/slash-location.strategy'
 import { CasesApi } from './cases.api'
-import { CaseDetailData, CaseFormData, CaseSearchOptions, CaseSearchRecord } from './cases.models'
+import { CaseCloneData, CaseDetailData, CaseFormData, CaseSearchOptions, CaseSearchRecord } from './cases.models'
 import { MarkdownEditor } from '../shared/markdown-editor'
 import { PopupService } from '../core/popup.service'
 
@@ -588,5 +589,143 @@ describe('CaseForm', () => {
   it('has no add buttons without permission', async () => {
     const { element } = await setup('/cases/new', formData(), false)
     expect(element().querySelector('button[aria-label="add new Product"]')).toBeNull()
+  })
+})
+
+describe('checkedIds', () => {
+  it('checked IDs keep their order', () => {
+    expect(checkedIds([{ id: 3 }, { id: 1 }, { id: 2 }], new Set([1]))).toEqual([3, 2])
+    expect(checkedIds([], new Set())).toEqual([])
+  })
+})
+
+describe('CaseClone', () => {
+  const cloneData = (over: Partial<CaseCloneData> = {}): CaseCloneData => ({
+    cases: [{ id: 3, summary: 'three' }, { id: 5, summary: '<b>five</b>' }],
+    plans: [{ id: 8, name: 'plan eight' }, { id: 9, name: 'plan nine' }],
+    ...over
+  })
+
+  async function setup(data: CaseCloneData = cloneData(), url = '/cases/clone?c=3&c=5') {
+    const api = {
+      cloneData: vi.fn(() => Promise.resolve(data)),
+      clone: vi.fn(() => Promise.resolve({ url: '/plan/8/', message: '' }))
+    }
+    const notify = { info: vi.fn(), error: vi.fn(), failure: vi.fn(), describe: vi.fn(() => 'failed') }
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'cases/clone', component: CaseClone },
+          { path: 'plan/:id', component: DetailStub },
+          { path: 'case/:id/edit', component: DetailStub }
+        ]),
+        { provide: UrlSerializer, useClass: SlashlessUrlSerializer },
+        { provide: CasesApi, useValue: api },
+        { provide: I18nService, useValue: { t: (text: string) => text } },
+        { provide: NotifyService, useValue: notify }
+      ]
+    })
+    const harness = await RouterTestingHarness.create(url)
+    const settle = async () => { await harness.fixture.whenStable(); await new Promise(r => setTimeout(r)); harness.detectChanges() }
+    await settle()
+    const component = harness.routeDebugElement!.componentInstance as CaseClone
+    const element = () => harness.routeNativeElement as HTMLElement
+    return { harness, api, notify, settle, component, element }
+  }
+
+  it('sends everything by default and goes to the returned url', async () => {
+    const { api, component, settle } = await setup()
+    expect(api.cloneData).toHaveBeenCalledWith(['3', '5'])
+    await component.clone()
+    await settle()
+    expect(api.clone).toHaveBeenCalledWith([3, 5], [8, 9])
+    expect(TestBed.inject(Router).url).toBe('/plan/8')
+  })
+
+  it('shows one toggle per plan and case', async () => {
+    const { element } = await setup()
+    expect(element().querySelectorAll('mat-slide-toggle').length).toBe(4)
+    expect(element().textContent).toContain('TP-8: plan eight')
+    expect(element().textContent).toContain('TC-5: <b>five</b>')
+    expect(element().querySelector('b')).toBeNull()
+  })
+
+  it('leaves out the unchecked ones', async () => {
+    const { api, component, element, settle } = await setup()
+    const toggles = element().querySelectorAll<HTMLButtonElement>('mat-slide-toggle button')
+    toggles[0].click() // plan 8
+    toggles[2].click() // case 3
+    await settle()
+    await component.clone()
+    expect(api.clone).toHaveBeenCalledWith([5], [9])
+  })
+
+  it('does not request when nothing is checked', async () => {
+    const { api, notify, component } = await setup()
+    component.toggleCase(3, false)
+    component.toggleCase(5, false)
+    await component.clone()
+    expect(api.clone).not.toHaveBeenCalled()
+    expect(notify.error).toHaveBeenCalledWith('At least one TestCase is required')
+  })
+
+  it('shows the message before going on', async () => {
+    const { api, notify, component, settle } = await setup()
+    api.clone.mockResolvedValueOnce({ url: '/case/7/edit', message: 'cloned' })
+    await component.clone()
+    await settle()
+    expect(notify.info).toHaveBeenCalledWith('cloned')
+    expect(TestBed.inject(Router).url).toBe('/case/7/edit')
+  })
+
+  it('shows the errors of a 400 and enables the button again', async () => {
+    const { api, notify, component, element, settle } = await setup()
+    api.clone.mockRejectedValueOnce(new HttpErrorResponse({ status: 400, error: { errors: { plan: ['bad plan'], case: ['bad case'] } } }))
+    await component.clone()
+    await settle()
+    expect(notify.error).toHaveBeenCalledWith('bad plan bad case')
+    expect(component.busy()).toBe(false)
+    expect(element().querySelector<HTMLButtonElement>('#clone-button')!.disabled).toBe(false)
+  })
+
+  it('shows other failures', async () => {
+    const { api, notify, component } = await setup()
+    const error = new HttpErrorResponse({ status: 500 })
+    api.clone.mockRejectedValueOnce(error)
+    await component.clone()
+    expect(notify.failure).toHaveBeenCalledWith(error)
+    expect(component.busy()).toBe(false)
+  })
+
+  it('shows the message and no form without cases', async () => {
+    const { element } = await setup(cloneData({ cases: [] }), '/cases/clone')
+    expect(element().textContent).toContain('At least one TestCase is required')
+    expect(element().querySelector('mat-slide-toggle')).toBeNull()
+    expect(element().querySelector('#clone-button')).toBeNull()
+  })
+
+  it('hides the plans section without plans', async () => {
+    const { element } = await setup(cloneData({ plans: [] }))
+    expect(element().querySelectorAll('mat-slide-toggle').length).toBe(2)
+    expect(element().textContent).not.toContain('Add new TC into TP')
+  })
+
+  it('shows the error page when loading fails', async () => {
+    const { harness, api, settle, component, element } = await setup()
+    api.cloneData.mockRejectedValueOnce(new HttpErrorResponse({ status: 404 }))
+    await harness.navigateByUrl('/cases/clone?c=1')
+    await settle()
+    expect(component.status()).toBe(404)
+    expect(element().querySelector('app-error-page')).not.toBeNull()
+    expect(element().querySelector('mat-slide-toggle')).toBeNull()
+  })
+
+  it('reads the query parameters again when the URL changes', async () => {
+    const { harness, api, settle, component } = await setup()
+    api.cloneData.mockResolvedValueOnce(cloneData({ cases: [{ id: 7, summary: 'seven' }], plans: [] }))
+    await harness.navigateByUrl('/cases/clone?c=7')
+    await settle()
+    expect(api.cloneData).toHaveBeenLastCalledWith(['7'])
+    expect(component.data()?.cases.map(c => c.id)).toEqual([7])
   })
 })
