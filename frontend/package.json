@@ -1,0 +1,44 @@
+{
+  "name": "kiwitcms-frontend",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "node": "^24.15.0"
+  },
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "lint": "ng lint",
+    "test": "ng test --watch=false"
+  },
+  "dependencies": {
+    "@angular/cdk": "22.3.3",
+    "@angular/common": "22.3.3",
+    "@angular/compiler": "22.3.3",
+    "@angular/core": "22.3.3",
+    "@angular/forms": "22.3.3",
+    "@angular/material": "22.3.3",
+    "@angular/platform-browser": "22.3.3",
+    "@angular/router": "22.3.3",
+    "easymde": "2.21.0",
+    "font-awesome": "4.7.0",
+    "material-icons": "1.13.14",
+    "pdfmake": "0.3.16",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "write-excel-file": "4.1.11"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.1",
+    "@angular/cli": "22.3.1",
+    "@angular/compiler-cli": "22.3.3",
+    "@types/pdfmake": "0.3.6",
+    "angular-eslint": "22.8.0",
+    "eslint": "10.16.0",
+    "jsdom": "31.1.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -40,13 +40,11 @@ class TestBootstrap(LoggedInTestCase):
 
     def links(self):
         result = []
-
-        def collect(items):
-            for item in items:
-                result.append(item.get("url"))
-                collect(item.get("children", []))
-
-        collect(self.client.get(self.url).json()["menu"])
+        items = self.client.get(self.url).json()["menu"]
+        while items:
+            item = items.pop()
+            result.append(item.get("url"))
+            items.extend(item.get("children", []))
         return result
 
     def test_menu_respects_permissions(self):

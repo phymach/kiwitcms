@@ -1,0 +1,70 @@
+{
+  "/ui-api": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/json-rpc": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/accounts": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/login": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/complete": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/static": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/uploads": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/admin": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/grappelli": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/captcha": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/attachments": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/case": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/runs": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/bugs": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/telemetry": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/translation-mode": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/init-db": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  }
+}
