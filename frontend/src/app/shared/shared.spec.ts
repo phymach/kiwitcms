@@ -1,4 +1,5 @@
 import { ServerClock } from '../layout/clock'
+import { sendToOpener } from '../core/popup.service'
 import { isInternal } from './app-link'
 import { toCsv } from './table-export'
 import { Column, buildForest, flatten, sortRows } from './table-model'
@@ -41,10 +42,31 @@ it('clock shows the time of the server', () => {
   expect(clock.time(1000 + 7 * 60_000)).toBe('0:05')
 })
 
-it('only /plan/ is internal', () => {
+it('only the pages of this application are internal', () => {
   expect(isInternal('/plan/1/')).toBe(true)
-  expect(isInternal('/cases/search/')).toBe(false)
+  expect(isInternal('/case/1/')).toBe(true)
+  expect(isInternal('/cases/search/')).toBe(true)
+  expect(isInternal('/runs/1/')).toBe(false)
+  expect(isInternal('/casework/')).toBe(false)
   expect(isInternal('https://example.com/plan/')).toBe(false)
+})
+
+describe('sendToOpener', () => {
+  it('passes the IDs and the window', () => {
+    const addTestCases = vi.fn()
+    const win = { opener: { addTestCases } } as unknown as Window
+    expect(sendToOpener([1, 2], win)).toBe(true)
+    expect(addTestCases).toHaveBeenCalledWith([1, 2], win)
+  })
+  it('no opener', () => {
+    expect(sendToOpener([1], { opener: null } as unknown as Window)).toBe(false)
+    expect(sendToOpener([1], { opener: { closed: true } } as unknown as Window)).toBe(false)
+    expect(sendToOpener([1], { opener: {} } as unknown as Window)).toBe(false)
+  })
+  it('never throws', () => {
+    const win = { get opener() { throw new Error('cross-origin') } } as unknown as Window
+    expect(sendToOpener([1], win)).toBe(false)
+  })
 })
 
 it('tags are unique', () => {

@@ -2534,6 +2534,10 @@ msgid "Show less"
 msgstr ""
 
 #: tcms/ui_api/strings.py
+msgid "The page which opened this window is not available"
+msgstr ""
+
+#: tcms/ui_api/strings.py
 msgid "Unexpected error"
 msgstr ""
 

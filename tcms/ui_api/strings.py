@@ -21,6 +21,7 @@ FRONTEND_STRINGS = (
     _("Select a test plan from the list"),
     _("Server error"),
     _("Show less"),
+    _("The page which opened this window is not available"),
     _("Unexpected error"),
     _("You have unsaved changes. Leave this page?"),
 )

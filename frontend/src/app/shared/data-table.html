@@ -25,9 +25,11 @@
   <table>
     <thead>
       <tr>
-        <th class="narrow no-print">
-          <mat-checkbox [checked]="allSelected()" (change)="toggleAll()" [aria-label]="'All' | t" />
-        </th>
+        @if (selectable()) {
+          <th class="narrow no-print">
+            <mat-checkbox [checked]="allSelected()" (change)="toggleAll()" [aria-label]="'All' | t" />
+          </th>
+        }
         <th class="narrow no-print"></th>
         @for (column of visibleColumns(); track column.key) {
           <th [attr.aria-sort]="ariaSort(column)">
@@ -44,9 +46,11 @@
     <tbody>
       @for (item of visible(); track item.row.id) {
         <tr [class.child]="item.depth > 0">
-          <td class="no-print">
-            <mat-checkbox [checked]="selected().has(item.row.id)" (change)="toggleSelected(item.row.id)" [aria-label]="'ID ' + item.row.id" />
-          </td>
+          @if (selectable()) {
+            <td class="no-print">
+              <mat-checkbox [checked]="selected().has(item.row.id)" (change)="toggleSelected(item.row.id)" [aria-label]="'ID ' + item.row.id" />
+            </td>
+          }
           <td class="no-print" [style.padding-left.px]="4 + item.depth * 16">
             @if (hasChildren(item.row)) {
               <button type="button" class="expand" (click)="toggleExpanded(item.row.id)"
@@ -72,7 +76,7 @@
         </tr>
       } @empty {
         @if (!loading()) {
-          <tr><td [attr.colspan]="visibleColumns().length + 2">{{ 'No records found' | t }}</td></tr>
+          <tr><td [attr.colspan]="visibleColumns().length + (selectable() ? 2 : 1)">{{ 'No records found' | t }}</td></tr>
         }
       }
     </tbody>

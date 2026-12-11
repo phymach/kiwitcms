@@ -23,7 +23,7 @@ import { MarkdownEditor } from '../shared/markdown-editor'
 import { TPipe } from '../shared/t.pipe'
 import { PlansApi } from './plans.api'
 import { PlanFormData } from './plans.models'
-import { HasUnsavedChanges } from './unsaved.guard'
+import { HasUnsavedChanges } from '../core/unsaved.guard'
 
 @Component({
   selector: 'app-plan-form',

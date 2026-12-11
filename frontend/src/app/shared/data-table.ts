@@ -26,6 +26,8 @@ export class DataTable<T extends Node> {
   readonly columns = input.required<Column<T>[]>()
   readonly name = input.required<string>()
   readonly loading = input(false)
+  /** false hides the checkboxes */
+  readonly selectable = input(true)
 
   readonly pageSize = signal(inject(BootstrapService).data.defaultPageSize)
   readonly pageSizes = [...new Set([20, 50, 100, 500, this.pageSize()])].sort((a, b) => a - b)

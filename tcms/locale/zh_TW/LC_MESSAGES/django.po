@@ -2498,6 +2498,10 @@ msgid "Show less"
 msgstr "顯示較少"
 
 #: tcms/ui_api/strings.py
+msgid "The page which opened this window is not available"
+msgstr "開啟此視窗的頁面無法使用"
+
+#: tcms/ui_api/strings.py
 msgid "Unexpected error"
 msgstr "發生未預期的錯誤"
 
