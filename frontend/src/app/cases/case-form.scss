@@ -1,0 +1,4 @@
+.grow { flex: 1; min-width: 0; }
+.toggles { margin-bottom: 16px; row-gap: 12px; }
+.save-bar { position: sticky; bottom: 0; z-index: 5; padding: 12px 0; background: var(--mat-sys-surface); border-top: 1px solid #dde3dd; }
+.full { width: 100%; }

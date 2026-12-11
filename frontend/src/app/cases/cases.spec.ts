@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http'
+import { Component, input, output } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { convertToParamMap, provideRouter, withComponentInputBinding } from '@angular/router'
+import { FormBuilder } from '@angular/forms'
+import { Router, convertToParamMap, provideRouter, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { BootstrapService } from '../core/bootstrap.service'
 import { I18nService } from '../core/i18n.service'
@@ -10,11 +12,14 @@ import { Dialogs } from '../shared/dialogs'
 import { PlansApi } from '../plans/plans.api'
 import { CaseComponents } from './case-components'
 import { CaseDetail } from './case-detail'
+import { CaseForm, assignErrors, cancelUrl } from './case-form'
 import { CasePlans, canAddPlan } from './case-plans'
 import { CaseSearch } from './case-search'
 import { formFromUrl, formToRpc, formToUrl, withChildPlans } from './case-search-query'
 import { CasesApi } from './cases.api'
-import { CaseDetailData, CaseSearchOptions, CaseSearchRecord } from './cases.models'
+import { CaseDetailData, CaseFormData, CaseSearchOptions, CaseSearchRecord } from './cases.models'
+import { MarkdownEditor } from '../shared/markdown-editor'
+import { PopupService } from '../core/popup.service'
 
 describe('case search query', () => {
   const plans = [{ id: 1, name: 'a', parent: null }, { id: 2, name: 'b', parent: 1 },
@@ -325,5 +330,224 @@ describe('CaseComponents', () => {
     await fixture.componentInstance.remove({ id: 4 })
     expect(call).toHaveBeenCalledWith('TestCase.add_component', [7, 'new'])
     expect(call).toHaveBeenCalledWith('TestCase.remove_component', [7, 4])
+  })
+})
+
+describe('case form', () => {
+  it('assigns server errors to the form which has the field', () => {
+    const fb = new FormBuilder().nonNullable
+    const form = fb.group({ summary: [''] })
+    const notify = fb.group({ cc_list: [''] })
+    const others = assignErrors({ summary: ['a', 'b'], cc_list: ['c'], __all__: ['d'] }, [form, notify])
+    expect(form.controls.summary.errors).toEqual({ server: 'a b' })
+    expect(form.controls.summary.touched).toBe(true)
+    expect(notify.controls.cc_list.errors).toEqual({ server: 'c' })
+    expect(others).toEqual(['d'])
+  })
+  it('cancel', () => {
+    expect(cancelUrl('5', null)).toBe('/case/5/')
+    expect(cancelUrl(undefined, { id: 7, name: 'x' })).toBe('/plan/7/')
+    expect(cancelUrl(undefined, null)).toBe('/')
+  })
+})
+
+@Component({ selector: 'app-markdown-editor', template: '' })
+class EditorStub {
+  readonly label = input('')
+  readonly value = input('')
+  readonly autosaveId = input('')
+  readonly valueChange = output<string>()
+  shown = ''
+  setValue(text: string): void { this.shown = text; this.valueChange.emit(text) }
+}
+
+@Component({ selector: 'app-detail-stub', template: '' })
+class DetailStub {}
+
+describe('CaseForm', () => {
+  const formData = (over: Partial<CaseFormData> = {}): CaseFormData => ({
+    values: {
+      summary: '', default_tester: '', product: 1, category: 10, case_status: 1, priority: 1, is_automated: false,
+      setup_duration: null, testing_duration: null, text: '', script: '', arguments: '', requirement: '',
+      extra_link: '', notes: ''
+    },
+    notify: {
+      notify_on_case_update: true, notify_on_case_delete: true, auto_to_case_author: true, auto_to_case_tester: true,
+      auto_to_run_manager: true, auto_to_run_tester: true, auto_to_execution_assignee: true, cc_list: ''
+    },
+    products: [{ id: 1, name: 'p1' }, { id: 2, name: 'p2' }],
+    categories: [{ id: 10, name: 'c10' }],
+    statuses: [{ id: 1, name: 'CONFIRMED' }],
+    priorities: [{ id: 1, name: 'P1' }],
+    templates: [{ id: 3, name: 'tpl', text: 'steps' }],
+    fromPlan: null,
+    ...over
+  })
+
+  function deferred<T>() {
+    let resolve!: (value: T) => void
+    const promise = new Promise<T>(r => resolve = r)
+    return { promise, resolve }
+  }
+
+  async function setup(url: string, data: CaseFormData = formData(), can = true) {
+    const api = {
+      form: vi.fn(() => Promise.resolve(data)),
+      save: vi.fn(() => Promise.resolve({ id: 7 })),
+      categories: vi.fn((product: number) => Promise.resolve([{ id: product * 100, name: `c${product}` }]))
+    }
+    const popup = { addRelated: vi.fn(), clear: vi.fn() }
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'cases/new', component: CaseForm },
+          { path: 'case/:id/edit', component: CaseForm },
+          { path: 'case/:id', component: DetailStub }
+        ], withComponentInputBinding()),
+        { provide: CasesApi, useValue: api },
+        { provide: PlansApi, useValue: { findCases: () => Promise.resolve([]) } },
+        { provide: PopupService, useValue: popup },
+        { provide: BootstrapService, useValue: { data: { defaultPageSize: 20 }, can: () => can } },
+        { provide: I18nService, useValue: { t: (text: string) => text } },
+        { provide: NotifyService, useValue: { failure: vi.fn(), error: vi.fn() } }
+      ]
+    })
+    TestBed.overrideComponent(CaseForm, { remove: { imports: [MarkdownEditor] }, add: { imports: [EditorStub] } })
+    const harness = await RouterTestingHarness.create(url)
+    const settle = async () => { await harness.fixture.whenStable(); await new Promise(r => setTimeout(r)); harness.detectChanges() }
+    await settle()
+    const component = harness.routeDebugElement!.componentInstance as CaseForm
+    const element = () => harness.routeNativeElement as HTMLElement
+    return { harness, api, popup, settle, component, element }
+  }
+
+  it('loads without changing anything and passes from_plan', async () => {
+    const { api, component } = await setup('/cases/new?from_plan=4',
+      formData({ fromPlan: { id: 4, name: 'plan four' } }))
+    expect(api.form).toHaveBeenCalledWith(null, '4')
+    expect(component.hasUnsavedChanges()).toBe(false)
+  })
+
+  it('shows the plan the case is created for', async () => {
+    const { element } = await setup('/cases/new?from_plan=4', formData({ fromPlan: { id: 4, name: 'plan four' } }))
+    expect(element().querySelector('a[href="/plan/4/"]')?.textContent).toContain('TP-4: plan four')
+  })
+
+  it('saves the values, notify and fromPlan and goes to the case', async () => {
+    const { api, settle, component } = await setup('/cases/new?from_plan=4',
+      formData({ fromPlan: { id: 4, name: 'plan four' } }))
+    component.form.controls.summary.setValue('<b>&"\'')
+    component.notifyForm.controls.cc_list.setValue('a@b.c')
+    await component.save()
+    await settle()
+    const [id, values, notify, fromPlan] = api.save.mock.calls[0] as unknown as unknown[]
+    expect(id).toBeNull()
+    expect((values as { summary: string }).summary).toBe('<b>&"\'')
+    expect((notify as { cc_list: string }).cc_list).toBe('a@b.c')
+    expect(fromPlan).toBe(4)
+    expect(TestBed.inject(Router).url).toBe('/case/7')
+    expect(component.hasUnsavedChanges()).toBe(false)
+  })
+
+  it('edits an existing case without a template', async () => {
+    const { api, component, element } = await setup('/case/5/edit')
+    expect(api.form).toHaveBeenCalledWith(5, null)
+    expect(element().querySelector('app-autocomplete')).toBeNull()
+    await component.save()
+    // empty summary
+    expect(api.save).not.toHaveBeenCalled()
+    component.form.controls.summary.setValue('x')
+    await component.save()
+    expect(api.save).toHaveBeenCalledWith(5, expect.anything(), expect.anything(), null)
+  })
+
+  it('does not save when required fields are empty', async () => {
+    const { api, component } = await setup('/cases/new')
+    await component.save()
+    expect(api.save).not.toHaveBeenCalled()
+    expect(component.form.controls.summary.touched).toBe(true)
+  })
+
+  it('shows the errors of the server next to the fields of both forms', async () => {
+    const { api, component, settle, element } = await setup('/cases/new')
+    api.save.mockRejectedValueOnce(new HttpErrorResponse({ status: 400, error: { errors: {
+      summary: ['bad summary'], setup_duration: ['bad setup'], testing_duration: ['bad testing'], text: ['bad text'],
+      default_tester: ['bad tester'], cc_list: ['bad cc'], __all__: ['general problem']
+    } } }))
+    component.form.controls.summary.setValue('x')
+    await component.save()
+    await settle()
+    const text = element().textContent
+    for (const message of ['bad summary', 'bad setup', 'bad testing', 'bad text', 'bad tester', 'bad cc', 'general problem']) {
+      expect(text).toContain(message)
+    }
+  })
+
+  it('marks the form dirty when values are typed into the custom inputs', async () => {
+    const { component, element, settle } = await setup('/cases/new')
+    const editor = element().querySelector('app-markdown-editor')!
+    const input = element().querySelector('app-autocomplete input') as HTMLInputElement
+    input.value = 'typed'
+    input.dispatchEvent(new Event('input'))
+    await settle()
+    expect(component.form.controls.summary.value).toBe('typed')
+    expect(component.hasUnsavedChanges()).toBe(true)
+    component.form.markAsPristine()
+    expect(component.hasUnsavedChanges()).toBe(false)
+    component.onText('t')
+    expect(component.hasUnsavedChanges()).toBe(true)
+    component.form.markAsPristine()
+    component.onSetupDuration(5)
+    expect(component.hasUnsavedChanges()).toBe(true)
+    expect(editor).not.toBeNull()
+  })
+
+  it('strips the prefix of a selected summary', async () => {
+    const { component } = await setup('/cases/new')
+    component.onSummaryPicked({ id: 3, name: 'TC-3: login works' })
+    expect(component.form.controls.summary.value).toBe('login works')
+    expect(component.hasUnsavedChanges()).toBe(true)
+  })
+
+  it('reloads the categories when the product changes and ignores an outdated response', async () => {
+    const { api, component } = await setup('/cases/new')
+    const slow = deferred<{ id: number, name: string }[]>()
+    api.categories.mockImplementationOnce(() => slow.promise)
+    component.form.controls.product.setValue(2)
+    const first = component.onProductChange()
+    expect(component.form.controls.category.value).toBeNull()
+    component.form.controls.product.setValue(1)
+    await component.onProductChange()
+    expect(component.categories()).toEqual([{ id: 100, name: 'c1' }])
+    expect(component.form.controls.category.value).toBe(100)
+    slow.resolve([{ id: 200, name: 'c2' }])
+    await first
+    expect(component.categories()).toEqual([{ id: 100, name: 'c1' }])
+    expect(component.form.controls.category.value).toBe(100)
+  })
+
+  it('replaces the text with the template and marks the form dirty', async () => {
+    const { component } = await setup('/cases/new')
+    component.onTemplate(3)
+    expect(component.form.controls.text.value).toBe('steps')
+    expect(component.hasUnsavedChanges()).toBe(true)
+  })
+
+  it('refreshes only the templates after adding one', async () => {
+    const { api, popup, component } = await setup('/cases/new')
+    component.form.controls.summary.setValue('keep')
+    api.form.mockResolvedValueOnce(formData({ templates: [{ id: 3, name: 'tpl', text: 'steps' }, { id: 4, name: 'new', text: 'n' }] }))
+    component.addTemplate()
+    const [, , callback] = popup.addRelated.mock.calls[0] as unknown as [string, string, (id: number, name: string) => void]
+    callback(4, 'new')
+    await new Promise(r => setTimeout(r))
+    expect(component.templates().map(t => t.id)).toEqual([3, 4])
+    expect(component.form.controls.summary.value).toBe('keep')
+    expect(component.form.controls.text.value).toBe('')
+  })
+
+  it('has no add buttons without permission', async () => {
+    const { element } = await setup('/cases/new', formData(), false)
+    expect(element().querySelector('button[aria-label="add new Product"]')).toBeNull()
   })
 })
