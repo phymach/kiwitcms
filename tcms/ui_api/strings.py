@@ -25,7 +25,10 @@ FRONTEND_STRINGS = (
     _("Cloned successfully"),
     _("Column visibility"),
     _("Default tester of runs"),
-    _("Email addresses separated by comma. A notification email will be sent to each Email address within CC list."),
+    _(
+        "Email addresses separated by comma. "
+        "A notification email will be sent to each Email address within CC list."
+    ),
     _("Enter the parameter as name=value, both parts are required"),
     _("existing TCs"),
     _("Expected duration"),
