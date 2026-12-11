@@ -6,11 +6,6 @@ import { pageTestcasesGetReadyHandler } from '../../testcases/static/testcases/j
 import { pageTestcasesMutableReadyHandler } from '../../testcases/static/testcases/js/mutable'
 import { pageTestcasesSearchReadyHandler } from '../../testcases/static/testcases/js/search'
 
-import { pageTestplansCloneReadyHandler } from '../../testplans/static/testplans/js/clone'
-import { pageTestplansGetReadyHandler } from '../../testplans/static/testplans/js/get'
-import { pageTestplansMutableReadyHandler } from '../../testplans/static/testplans/js/mutable'
-import { pageTestplansSearchReadyHandler } from '../../testplans/static/testplans/js/search'
-
 import { pageTestrunsEnvironmentReadyHandler } from '../../testruns/static/testruns/js/environment'
 import { pageTestrunsGetReadyHandler } from '../../testruns/static/testruns/js/get'
 import { pageTestrunsMutableReadyHandler } from '../../testruns/static/testruns/js/mutable'
@@ -39,11 +34,6 @@ const pageHandlers = {
     'page-testcases-get': pageTestcasesGetReadyHandler,
     'page-testcases-mutable': pageTestcasesMutableReadyHandler,
     'page-testcases-search': pageTestcasesSearchReadyHandler,
-
-    'page-testplans-clone': pageTestplansCloneReadyHandler,
-    'page-testplans-get': pageTestplansGetReadyHandler,
-    'page-testplans-mutable': pageTestplansMutableReadyHandler,
-    'page-testplans-search': pageTestplansSearchReadyHandler,
 
     'page-testruns-environment': pageTestrunsEnvironmentReadyHandler,
     'page-testruns-get': pageTestrunsGetReadyHandler,
