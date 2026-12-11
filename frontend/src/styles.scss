@@ -1,1 +1,58 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (primary: mat.$green-palette, tertiary: mat.$cyan-palette),
+    typography: (
+      plain-family: 'system-ui, "Segoe UI", Roboto, "Microsoft JhengHei", "Noto Sans TC", sans-serif',
+      brand-family: 'system-ui, "Segoe UI", Roboto, "Microsoft JhengHei", "Noto Sans TC", sans-serif'
+    ),
+    density: -2
+  ));
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+a { color: #1b5e20; }
+h1 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 17px; margin: 0 0 8px; }
+mat-card { margin-bottom: 16px; }
+
+.material-icons { vertical-align: middle; }
+.muted { color: #5f6b61; }
+.error { color: #b3261e; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #e0e7e0; font-size: 12px; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 16px;
+
+  .wide { grid-column: 1 / -1; }
+}
+
+.field-with-add { display: flex; align-items: flex-start; mat-form-field { flex: 1; min-width: 0; } }
+.linklike { border: 0; background: none; padding: 0; color: #1b5e20; cursor: pointer; font: inherit; text-decoration: underline; }
+
+.markdown-text {
+  overflow: auto;
+  overflow-wrap: anywhere;
+
+  img { max-width: 100%; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #c5cec5; padding: 4px 8px; }
+  pre { background: #f4f6f4; padding: 8px; overflow: auto; }
+  blockquote { margin: 0; padding-left: 12px; border-left: 3px solid #c5cec5; }
+}
+
+@media print {
+  .no-print, button, .mat-mdc-paginator { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+}
