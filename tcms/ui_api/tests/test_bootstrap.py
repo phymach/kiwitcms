@@ -55,6 +55,12 @@ class TestBootstrap(LoggedInTestCase):
         user_should_have_perm(self.tester, "testplans.add_testplan")
         self.assertIn(reverse("plans-new"), self.links())
 
+    def test_menu_hides_case_search_without_permission(self):
+        self.assertNotIn(reverse("testcases-search"), self.links())
+
+        user_should_have_perm(self.tester, "testcases.view_testcase")
+        self.assertIn(reverse("testcases-search"), self.links())
+
     def test_messages_are_shown_only_once(self):
         request = RequestFactory().get(self.url)
         request.user = self.tester

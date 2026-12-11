@@ -173,6 +173,23 @@ class TestCreateCase(BaseFormTest):
         send.assert_called_once()
         self.assertEqual(send.call_args.kwargs["instance"], case)
 
+    def test_create_sends_notification_email(self):
+        notify = dict.fromkeys(NOTIFY_FIELDS, True)
+        notify["cc_list"] = "info@example.com"
+
+        with patch("tcms.core.utils.mailto.send_mail") as send_mail:
+            response = self.save(
+                self.url,
+                self.values(default_tester=UserFactory().username),
+                notify,
+            )
+
+        case = TestCase.objects.get(pk=response.json()["id"])
+        send_mail.assert_called_once()
+        args = send_mail.call_args.args
+        self.assertIn(f"NEW: TestCase #{case.pk} - {case.summary}", args[0])
+        self.assertIn(f"Test case {case.pk} has been created.", args[1])
+
     def test_create_ignores_author_from_browser(self):
         other = UserFactory()
         response = self.save(self.url, self.values(author=other.pk))
