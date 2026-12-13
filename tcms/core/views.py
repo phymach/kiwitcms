@@ -86,9 +86,42 @@ class DashboardView(TemplateView):  # pylint: disable=missing-permission-require
                 format_html(
                     _(
                         "Your SECRET_KEY setting is unsecure. "
-                        'See <a href="{doc_url}">documentation</a> and change it immediately'
+                        'See <a href="{doc_url}">documentation</a> and change it immediately. '
+                        'Advisory: <a href="{sa_url}">{sa_id}</a>'
                     ),
                     doc_url="https://kiwitcms.readthedocs.io/en/latest/installing_docker.html#customization",
+                    sa_url="https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-m9h5-c637-cpcg",
+                    sa_id="GHSA-m9h5-c637-cpcg",
+                ),
+            )
+
+        if self.request.user.is_superuser and settings.REGISTRATION_ENABLED:
+            messages.add_message(
+                self.request,
+                messages.WARNING,
+                format_html(
+                    _(
+                        "Self-registration is enabled to everyone! "
+                        "Make sure this is intentional. "
+                        'Advisory: <a href="{sa_url}">{sa_id}</a>'
+                    ),
+                    sa_url="https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-88x5-8vgr-r3p3",
+                    sa_id="GHSA-88x5-8vgr-r3p3",
+                ),
+            )
+
+        if self.request.user.is_superuser and settings.AUTO_APPROVE_NEW_USERS:
+            messages.add_message(
+                self.request,
+                messages.WARNING,
+                format_html(
+                    _(
+                        "New accounts will be approved automatically! "
+                        "Make sure this is intentional. "
+                        'Advisory: <a href="{sa_url}">{sa_id}</a>'
+                    ),
+                    sa_url="https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-88x5-8vgr-r3p3",
+                    sa_id="GHSA-88x5-8vgr-r3p3",
                 ),
             )
 

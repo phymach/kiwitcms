@@ -66,17 +66,32 @@ class KiwiUserAdmin(UserAdmin):
         description=_("Deactivate selected accounts"),
     )
     def deactivate_selected(self, request, queryset):
-        for user in queryset:
-            user_utils.deactivate(user)
-            self.message_user(
-                request,
-                _("Account '%s' was deactivated") % user,
-                messages.SUCCESS,
-            )
+        with transaction.atomic():
+            selected = list(queryset.exclude(pk=request.user.pk))
+
+            if user_utils.would_remove_last_superuser(selected):
+                messages.add_message(
+                    request,
+                    messages.ERROR,
+                    _("This is the last superuser, it cannot be deactivated!"),
+                )
+                return HttpResponseRedirect(reverse("admin:auth_user_changelist"))
+
+            for user in selected:
+                user_utils.deactivate(user)
+                self.message_user(
+                    request,
+                    _("Account '%s' was deactivated") % user,
+                    messages.SUCCESS,
+                )
+
+        return None
 
     def response_change(self, request, obj):
         if "_deactivate" in request.POST:
-            self.deactivate_selected(request, [obj])
+            self.deactivate_selected(
+                request, self.get_queryset(request).filter(pk=obj.pk)
+            )
             return HttpResponseRedirect(reverse("admin:auth_user_changelist"))
 
         return super().response_change(request, obj)
@@ -206,14 +221,8 @@ class KiwiUserAdmin(UserAdmin):
         user = User.objects.get(pk=object_id)
 
         with transaction.atomic():
-            admins = list(
-                User.objects.select_for_update()
-                .filter(is_superuser=True)
-                .order_by("pk")
-            )
-
             # check whether the last superuser is being deleted
-            if user.is_superuser and len(admins) <= 1:
+            if user_utils.would_remove_last_superuser([user]):
                 messages.add_message(
                     request,
                     messages.ERROR,

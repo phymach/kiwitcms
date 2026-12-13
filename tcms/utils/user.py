@@ -1,4 +1,12 @@
 # -*- coding: utf-8 -*-
+# Copyright (c) 2019 Mariyan Garvanski <mgarvanski@gmail.com>
+# Copyright (c) 2019-2026 Alexander Todorov <atodorov@otb.bg>
+#
+# Licensed under the GPL 2.0 or later: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+from datetime import datetime
+
+from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from tcms.signals import USER_DEACTIVATED_SIGNAL
@@ -31,6 +39,19 @@ def delete_user(user):
         user.delete()
 
 
+def would_remove_last_superuser(users):
+    user_ids = []
+    for user in users:
+        if user.is_superuser:
+            user_ids.append(user.pk)
+
+    if not user_ids:
+        return False
+
+    superusers = get_user_model().objects.filter(is_superuser=True)
+    return not superusers.exclude(pk__in=user_ids).exists()
+
+
 def deactivate(user):
     """
     Deactivates a user account!
@@ -48,5 +69,17 @@ def deactivate(user):
 
     # clear all group assignments
     user.groups.clear()
+
+    try:
+        from oauth2_provider.models import (  # pylint: disable=E0401, C0415
+            get_access_token_model,
+        )
+    except ImportError:
+        pass
+    else:
+        # pylint: disable-next=objects-update-used
+        get_access_token_model().objects.filter(user=user).update(
+            expires=datetime(2001, 1, 1, 0, 0, 0)
+        )
 
     USER_DEACTIVATED_SIGNAL.send(sender=None, user=user)

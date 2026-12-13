@@ -4,10 +4,11 @@ doc8
 isort==9.0.2
 colorama
 black==26.10.1
-locust==2.47.0
+locust==2.48.0
 locust-plugins[playwright]
 parameterized
 robotframework
 robotframework-seleniumlibrary
 selenium==4.52.0
 textdistance
+setuptools

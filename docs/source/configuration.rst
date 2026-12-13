@@ -4,7 +4,12 @@ Kiwi TCMS configuration settings
 ================================
 
 All sensible settings are defined in ``tcms/settings/common.py``. You will have
-to update some of them for your particular production environment.
+to update some of them for your particular production environment,
+see :ref:`customization`!
+
+
+.. literalinclude:: ../../tcms/settings/common.py
+   :language: python
 
 .. note::
 
@@ -15,9 +20,6 @@ to update some of them for your particular production environment.
 
     Additional information how to override Kiwi TCMS behavior can be found at
     `<http://kiwitcms.org/blog/tags/customization/>`_!
-
-.. literalinclude:: ../../tcms/settings/common.py
-   :language: python
 
 
 Augmenting behavior with signal handlers
@@ -128,29 +130,7 @@ Also modify ``Dockerfile`` to include the following lines::
     The django-ses add-on is available as part of Kiwi TCMS Enterprise!
 
 
-Kerberos authentication
------------------------
-
-See
-`kiwitcms-auth-kerberos <https://github.com/kiwitcms/kiwitcms-auth-kerberos>`_.
-
-
-Keycloak / OpenID Connect single sign-on
-----------------------------------------
-
-Kiwi TCMS can authenticate users against a Keycloak realm, or any other
-OpenID Connect provider which supports discovery, via the
-Authorization Code flow with a confidential client. When single sign-on
-is enabled user accounts come from the identity provider: self-registration
-via ``/accounts/register/`` is disabled regardless of
-``KIWI_REGISTRATION_ENABLED`` and the *Register* links are hidden.
-
-All settings can be configured via environment variables
-(or overridden in ``local_settings.py`` using the Django setting name):
-
-=================================  ==================================  =============  ===========
 Environment variable               Django setting                      Default        Description
-=================================  ==================================  =============  ===========
 ``KIWI_SSO_ENABLED``               ``SSO_ENABLED``                     ``False``      Enable single sign-on
 ``KIWI_SSO_OIDC_ENDPOINT``         ``SOCIAL_AUTH_OIDC_OIDC_ENDPOINT``  (empty)        Realm issuer URL, e.g. ``https://kc.example.com/realms/kiwitcms``, without a trailing slash
 ``KIWI_SSO_CLIENT_ID``             ``SOCIAL_AUTH_OIDC_KEY``            (empty)        Client ID
@@ -164,7 +144,6 @@ Environment variable               Django setting                      Default  
 ``KIWI_SSO_SUPERUSER_GROUPS``      ``SSO_SUPERUSER_GROUPS``            (empty)        Comma separated IdP groups whose members become superusers
 ``KIWI_SSO_LOGOUT_FROM_IDP``       ``SSO_LOGOUT_FROM_IDP``             ``True``       Also log out of the identity provider when logging out of Kiwi TCMS
 ``KIWI_SSO_LOGIN_BUTTON_LABEL``    ``SSO_LOGIN_BUTTON_LABEL``          ``Keycloak``   Text of the *Log in with ...* button
-=================================  ==================================  =============  ===========
 
 Accounts are linked to the identity provider via the immutable ``sub``
 claim. On every login ``first_name``, ``last_name`` and ``email`` are

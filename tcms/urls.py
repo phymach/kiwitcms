@@ -26,8 +26,8 @@ from tcms.testruns import urls as testruns_urls
 urlpatterns = [
     re_path(r"^$", core_views.DashboardView.as_view(), name="core-views-index"),
     re_path(r"^captcha/", include(captcha_urls)),
-    re_path(r"^xml-rpc/", xml_rpc_server.view),
-    re_path(r"^json-rpc/$", json_rpc_server.view),
+    re_path(r"^xml-rpc/", xml_rpc_server.view, name="xml-rpc"),
+    re_path(r"^json-rpc/$", json_rpc_server.view, name="json-rpc"),
     re_path(r"^init-db/$", core_views.InitDBView.as_view(), name="init-db"),
     re_path(
         r"^translation-mode/",
