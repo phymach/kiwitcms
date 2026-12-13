@@ -313,7 +313,7 @@ export function showPopup (href) {
     return win
 }
 
-// used in testplans/get.html and testruns/get.html
+// used in testruns/get.html
 // objId - PK of the object we're adding to
 // rpcMethod - must accept [pk, case_id] - the method used to do the work
 // href - URL of the search page
@@ -363,7 +363,7 @@ export function advancedSearchAndAddTestCases (objId, rpcMethod, href, errorMess
     return false
 }
 
-// used in both testplans/get.html and testruns/get.html to initialize and
+// used in testruns/get.html to initialize and
 // handle the quicksearch widget
 // objId - PK of the object we're adding to
 // pageCallback - function which performs the actual RPC call of adding
