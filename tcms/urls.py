@@ -35,10 +35,14 @@ urlpatterns = [
         name="translation-mode",
     ),
     re_path(r"^grappelli/", include(grappelli_urls)),
+    # must be before admin.site.urls, see FR-6 of single sign-on
+    re_path(r"^admin/login/$", auth_views.AdminLoginRedirect.as_view()),
     re_path(r"^admin/", admin.site.urls),
     re_path(r"^attachments/", include(attachments_urls, namespace="attachments")),
     # Account information zone, such as login method
     re_path(r"^accounts/", include(auth_urls)),
+    # single sign-on: /login/<backend>/ & /complete/<backend>/
+    re_path(r"", include("tcms.kiwi_auth.sso.urls", namespace="social")),
     # Testplans zone
     re_path(r"^plan/", include(testplans_urls)),
     # Testcases zone

@@ -1,0 +1,114 @@
+{
+  "realm": "kiwitcms",
+  "displayName": "Kiwi TCMS (development)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "groups": [
+    {
+      "name": "kiwi-admins",
+      "path": "/kiwi-admins"
+    },
+    {
+      "name": "kiwi-testers",
+      "path": "/kiwi-testers"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "kiwitcms",
+      "name": "Kiwi TCMS",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "kiwitcms-dev-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://localhost/complete/oidc/",
+        "https://localhost:4343/complete/oidc/"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://localhost/accounts/login/##https://localhost:4343/accounts/login/"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@example.com",
+      "firstName": "Alice",
+      "lastName": "Tester",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": [
+        "/kiwi-testers"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "alice-dev-pass",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bob",
+      "email": "bob@example.com",
+      "firstName": "Bob",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": [
+        "/kiwi-admins"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bob-dev-pass",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "carol",
+      "email": "carol@example.com",
+      "firstName": "Carol",
+      "lastName": "Nogroup",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "carol-dev-pass",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

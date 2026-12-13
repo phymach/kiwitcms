@@ -3,11 +3,16 @@
 from urllib.parse import quote
 
 from django.conf import settings
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.contrib.auth import get_user_model, views
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+)
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -18,6 +23,11 @@ from django.views.generic.edit import FormView
 
 from tcms.kiwi_auth import forms
 from tcms.kiwi_auth.models import UserActivationKey
+from tcms.kiwi_auth.sso.utils import (
+    build_idp_logout_url,
+    local_login_enabled,
+    sso_enabled,
+)
 from tcms.signals import USER_REGISTERED_SIGNAL
 
 User = get_user_model()  # pylint: disable=invalid-name
@@ -37,11 +47,68 @@ class LoginViewWithCustomTemplate(
     def get_template_names(self):
         return ["registration/custom_login.html", "registration/login.html"]
 
+    def post(self, request, *args, **kwargs):
+        if not local_login_enabled():
+            return HttpResponseForbidden()
+        return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["sso_enabled"] = sso_enabled()
+        context["local_login_enabled"] = local_login_enabled()
+        context["sso_login_label"] = getattr(
+            settings, "SSO_LOGIN_BUTTON_LABEL", "Keycloak"
+        )
+        return context
+
+
+class LogoutView(views.LogoutView):  # pylint: disable=missing-permission-required
+    """
+    Log out of Kiwi TCMS and, for single sign-on sessions,
+    of the identity provider as well.
+    """
+
+    next_page = reverse_lazy("tcms-login")
+
+    def post(self, request, *args, **kwargs):
+        # read before the session is flushed
+        id_token = request.session.get("sso_id_token")
+        response = super().post(request, *args, **kwargs)
+
+        if sso_enabled() and settings.SSO_LOGOUT_FROM_IDP and id_token:
+            url = build_idp_logout_url(request, id_token)
+            if url:
+                return HttpResponseRedirect(url)
+
+        return response
+
+
+class AdminLoginRedirect(View):  # pylint: disable=missing-permission-required
+    """
+    When single sign-on is enabled send everyone to the common login
+    page so that local login restrictions can't be bypassed.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        if sso_enabled():
+            url = reverse("tcms-login")
+            query_string = request.META.get("QUERY_STRING", "")
+            if query_string:
+                url = f"{url}?{query_string}"
+            return HttpResponseRedirect(url)
+
+        return admin.site.login(request)
+
 
 class PasswordResetView(
     views.PasswordResetView
 ):  # pylint: disable=missing-permission-required
     form_class = forms.PasswordResetForm
+
+    def dispatch(self, request, *args, **kwargs):
+        if not local_login_enabled():
+            raise Http404()
+        return super().dispatch(request, *args, **kwargs)
 
 
 class Register(View):  # pylint: disable=missing-permission-required
@@ -50,6 +117,12 @@ class Register(View):  # pylint: disable=missing-permission-required
     template_name = "registration/registration_form.html"
     form_class = forms.RegistrationForm
     success_url = reverse_lazy("core-views-index")
+
+    def dispatch(self, request, *args, **kwargs):
+        # accounts come from the identity provider when SSO is enabled
+        if sso_enabled():
+            raise Http404()
+        return super().dispatch(request, *args, **kwargs)
 
     def post(self, request):
         """Post request handler."""

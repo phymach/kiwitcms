@@ -8,6 +8,7 @@
   <div class="row">
     <div class="col-sm-7 col-md-6 col-lg-5 login">
       {% block login_form %}
+        {% if local_login_enabled %}
           {{ form.non_field_errors }}
           <form class="form-horizontal" role="form" action="{% url "tcms-login" %}" method="POST">
             {% csrf_token %}
@@ -34,6 +35,21 @@
               </div>
             </div>
           </form>
+        {% endif %}
+      {% endblock %}
+
+      {% block sso_login %}
+        {% if sso_enabled %}
+          <form class="form-horizontal" role="form" action="{% url "social:begin" "oidc" %}" method="POST" id="sso-login-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group">
+              <div class="col-sm-offset-2 col-md-offset-2 col-sm-10 col-md-10 submit">
+                <button type="submit" class="btn btn-default btn-lg" id="sso-login" tabindex="4">{% blocktrans %}Log in with {{ sso_login_label }}{% endblocktrans %}</button>
+              </div>
+            </div>
+          </form>
+        {% endif %}
       {% endblock %}
 
       {% block custom_login %}
@@ -48,13 +64,15 @@
       </p>
       <p>
       {% trans "Please login to get started" %}
-      {% if SETTINGS.REGISTRATION_ENABLED %}
+      {% if SETTINGS.REGISTRATION_ENABLED and not SETTINGS.SSO_ENABLED %}
         |
         <a href="{% url "tcms-register" %}" tabindex="5">{% trans "Register an account" %}</a>
       {% endif %}
       {% block forgot_password %}
+        {% if local_login_enabled %}
         |
          <a href="{% url "tcms-password_reset" %}" tabindex="6">{% trans "Forgot password" %}</a>?
+        {% endif %}
       {% endblock %}
       </p>
     </div><!--/.col-*-->

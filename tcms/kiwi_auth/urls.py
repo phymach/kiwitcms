@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 from django.conf import settings
 from django.contrib.auth import views as contrib_auth_views
-from django.urls import path, re_path, reverse_lazy
+from django.urls import path, re_path
 
 from tcms.kiwi_auth import views
+from tcms.kiwi_auth.sso.utils import require_local_login
 
 urlpatterns = [
     re_path(
@@ -21,7 +22,7 @@ urlpatterns = [
     ),
     re_path(
         r"^logout/$",
-        contrib_auth_views.LogoutView.as_view(next_page=reverse_lazy("tcms-login")),
+        views.LogoutView.as_view(),
         name="tcms-logout",
     ),
     re_path(
@@ -31,17 +32,17 @@ urlpatterns = [
     ),
     re_path(
         r"^passwordreset/done/$",
-        contrib_auth_views.PasswordResetDoneView.as_view(),
+        require_local_login(contrib_auth_views.PasswordResetDoneView.as_view()),
         name="password_reset_done",
     ),
     path(
         "passwordreset/confirm/<uidb64>/<token>/",
-        contrib_auth_views.PasswordResetConfirmView.as_view(),
+        require_local_login(contrib_auth_views.PasswordResetConfirmView.as_view()),
         name="password_reset_confirm",
     ),
     re_path(
         r"^passwordreset/complete/$",
-        contrib_auth_views.PasswordResetCompleteView.as_view(),
+        require_local_login(contrib_auth_views.PasswordResetCompleteView.as_view()),
         name="password_reset_complete",
     ),
     re_path(
