@@ -1,0 +1,46 @@
+<div class="columns">
+  <div>
+    <app-markdown-view [html]="html()" />
+    <h3>{{ 'Notes' | t }}</h3>
+    <div class="notes">{{ testCase().notes || '-' }}</div>
+  </div>
+  <div>
+    <h3>{{ 'Attachments' | t }}</h3>
+    @for (attachment of attachments(); track attachment.url) {
+      <div><a [href]="attachment.url">{{ attachment.name }}</a></div>
+    } @empty {
+      <span class="muted">{{ 'No attachments' | t }}</span>
+    }
+    <h3>{{ 'Components' | t }}</h3>
+    <div class="row">
+      @for (component of components(); track component.id) { <span class="chip">{{ component.name }}</span> } @empty { - }
+    </div>
+    <h3>{{ 'Tags' | t }}</h3>
+    <div class="row">
+      @for (tag of tags(); track tag.id) { <span class="chip">{{ tag.name }}</span> } @empty { - }
+    </div>
+  </div>
+</div>
+
+<h3>{{ 'Comments' | t }}</h3>
+@for (comment of comments(); track comment.id; let index = $index) {
+  <div class="comment">
+    <div class="row">
+      <em class="muted">#{{ index + 1 }}</em>
+      <strong>{{ comment.user_name }}</strong>
+      <span class="muted">{{ date(comment.submit_date) }}</span>
+      @if (canDelete()) {
+        <button matIconButton type="button" (click)="remove(comment)" [title]="'Delete' | t" [attr.aria-label]="('Delete' | t) + ' #' + (index + 1)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      }
+    </div>
+    <app-markdown-view [html]="comment.html" />
+  </div>
+}
+@if (canComment()) {
+  <div class="no-print">
+    <app-markdown-editor [label]="'Add comment' | t" [autosaveId]="'comment-for-testcase-' + testCase().id" (valueChange)="newComment.set($event)" />
+    <button matButton="outlined" type="button" [disabled]="posting() || !newComment().trim()" (click)="post()">{{ 'Save' | t }}</button>
+  </div>
+}

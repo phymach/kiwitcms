@@ -1,0 +1,116 @@
+@if (status()) {
+  <app-error-page [status]="status()" />
+} @else if (data(); as data) {
+  <div [formGroup]="form">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2>{{ 'Basic information' | t }}</h2>
+        @for (error of errors(); track $index) {
+          <p class="error" role="alert">{{ error }}</p>
+        }
+        <div class="form-grid">
+          <mat-form-field class="wide">
+            <mat-label>{{ 'Name' | t }}</mat-label>
+            <input matInput formControlName="name" required maxlength="255">
+            <mat-error>{{ form.controls.name.errors?.['server'] || ('This field is required.' | t) }}</mat-error>
+          </mat-form-field>
+
+          <div class="field-with-add">
+            <mat-form-field>
+              <mat-label>{{ 'Product' | t }}</mat-label>
+              <mat-select formControlName="product" required (selectionChange)="onProductChange()">
+                @for (option of products(); track option.id) { <mat-option [value]="option.id">{{ option.name }}</mat-option> }
+              </mat-select>
+              <mat-error>{{ form.controls.product.errors?.['server'] || ('This field is required.' | t) }}</mat-error>
+            </mat-form-field>
+            @if (canAddProduct) {
+              <button matIconButton type="button" (click)="addProduct()" [title]="'add new Product' | t" [attr.aria-label]="'add new Product' | t">
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </div>
+
+          <div class="field-with-add">
+            <mat-form-field>
+              <mat-label>{{ 'Version' | t }}</mat-label>
+              <mat-select formControlName="product_version" required>
+                @for (option of versions(); track option.id) { <mat-option [value]="option.id">{{ option.name }}</mat-option> }
+              </mat-select>
+              <mat-error>{{ form.controls.product_version.errors?.['server'] || ('This field is required.' | t) }}</mat-error>
+            </mat-form-field>
+            @if (canAddVersion) {
+              <button matIconButton type="button" (click)="addVersion()" [disabled]="!form.value.product"
+                [title]="'add new Version' | t" [attr.aria-label]="'add new Version' | t">
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </div>
+
+          <mat-form-field>
+            <mat-label>{{ 'Type' | t }}</mat-label>
+            <mat-select formControlName="type" required>
+              @for (option of data.types; track option.id) { <mat-option [value]="option.id">{{ option.name }}</mat-option> }
+            </mat-select>
+            <mat-error>{{ form.controls.type.errors?.['server'] || ('This field is required.' | t) }}</mat-error>
+          </mat-form-field>
+
+          <div>
+            <div class="field-with-add">
+              <app-autocomplete #parent class="grow" [label]="'Parent ID' | t" [search]="findPlans" [value]="parentName()"
+                (picked)="onParent($event)" (typed)="onParentTyped($event)" />
+              <button matIconButton type="button" (click)="parent.clear(); onParent(null)" [title]="'Clear' | t" [attr.aria-label]="'Clear' | t">
+                <mat-icon>clear</mat-icon>
+              </button>
+            </div>
+            @if (form.controls.parent.errors?.['server']; as error) {
+              <div class="error" role="alert">{{ error }}</div>
+            }
+          </div>
+
+          <mat-form-field>
+            <mat-label>{{ 'Reference link' | t }}</mat-label>
+            <input matInput formControlName="extra_link" maxlength="1024">
+            <mat-error>{{ form.controls.extra_link.errors?.['server'] }}</mat-error>
+          </mat-form-field>
+
+          <div class="row"><mat-slide-toggle formControlName="is_active">{{ 'Active' | t }}</mat-slide-toggle></div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2>{{ 'Test plan document:' | t }}</h2>
+        <app-markdown-editor [label]="'Test plan document:' | t" [value]="data.values.text" [autosaveId]="autosaveId" (valueChange)="onText($event)" />
+        @if (form.controls.text.errors?.['server']; as error) {
+          <div class="error" role="alert">{{ error }}</div>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <mat-card appearance="outlined" [formGroup]="notifyForm">
+    <mat-card-content>
+      <h2>{{ 'Notify:' | t }}</h2>
+      <div class="form-grid toggles">
+        <mat-slide-toggle formControlName="auto_to_plan_author">{{ 'Author' | t }}</mat-slide-toggle>
+        <mat-slide-toggle formControlName="auto_to_case_owner">{{ 'TestCase author' | t }}</mat-slide-toggle>
+        <mat-slide-toggle formControlName="auto_to_case_default_tester">{{ 'Default tester' | t }}</mat-slide-toggle>
+      </div>
+      <h2>{{ 'Notify when:' | t }}</h2>
+      <p class="muted">{{ 'applies only for changes made by somebody else' | t }}</p>
+      <div class="form-grid toggles">
+        <mat-slide-toggle formControlName="notify_on_plan_update">{{ 'TestPlan is updated' | t }}</mat-slide-toggle>
+        <mat-slide-toggle formControlName="notify_on_case_update">{{ 'Test cases are updated' | t }}</mat-slide-toggle>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="save-bar row">
+    <button matButton="filled" type="button" [disabled]="saving()" (click)="save()">{{ 'Save' | t }}</button>
+    <a matButton [appLink]="cancelUrl()">{{ 'Cancel' | t }}</a>
+    @if (form.touched && form.invalid) {
+      <span class="error">{{ 'Please correct the errors above' | t }}</span>
+    }
+  </div>
+}

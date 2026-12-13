@@ -1,0 +1,100 @@
+<mat-expansion-panel expanded class="no-print">
+  <mat-expansion-panel-header><mat-panel-title>{{ title }}</mat-panel-title></mat-expansion-panel-header>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="form-grid">
+      <mat-form-field>
+        <mat-label>{{ 'Summary' | t }}</mat-label>
+        <input matInput formControlName="summary" [placeholder]="'Test case summary' | t">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Created' | t }} - {{ 'Before' | t }}</mat-label>
+        <input matInput type="date" formControlName="before">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Created' | t }} - {{ 'After' | t }}</mat-label>
+        <input matInput type="date" formControlName="after">
+      </mat-form-field>
+      <div>
+        <span>{{ 'Automated' | t }}</span>
+        <mat-radio-group formControlName="is_automated" class="row" [attr.aria-label]="'Automated' | t">
+          <mat-radio-button value="true">{{ 'Yes' | t }}</mat-radio-button>
+          <mat-radio-button value="false">{{ 'No' | t }}</mat-radio-button>
+          <mat-radio-button value="">{{ 'Both' | t }}</mat-radio-button>
+        </mat-radio-group>
+      </div>
+      <div>
+        <mat-form-field>
+          <mat-label>{{ 'Product' | t }}</mat-label>
+          <mat-select formControlName="product">
+            <mat-option value="">----------</mat-option>
+            @for (option of options().products; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <div class="row"><mat-slide-toggle formControlName="include_product">{{ 'include in search request' | t }}</mat-slide-toggle></div>
+      </div>
+      <div>
+        <mat-form-field>
+          <mat-label>{{ 'Test plan' | t }}</mat-label>
+          <mat-select formControlName="plan" multiple>
+            @for (option of options().plans; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <div class="row"><mat-slide-toggle formControlName="include_child_tps">{{ 'include child test plans' | t }}</mat-slide-toggle></div>
+      </div>
+      <mat-form-field>
+        <mat-label>{{ 'Component' | t }}</mat-label>
+        <mat-select formControlName="component">
+          <mat-option value="">----------</mat-option>
+          @for (option of options().components; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Priority' | t }}</mat-label>
+        <mat-select formControlName="priority" multiple>
+          @for (option of options().priorities; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Status' | t }}</mat-label>
+        <mat-select formControlName="case_status" multiple>
+          @for (option of options().statuses; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Category' | t }}</mat-label>
+        <mat-select formControlName="category">
+          <mat-option value="">----------</mat-option>
+          @for (option of options().categories; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Author' | t }}</mat-label>
+        <input matInput formControlName="author" [placeholder]="'Username' | t">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Default tester' | t }}</mat-label>
+        <input matInput formControlName="default_tester" [placeholder]="'Username' | t">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Text' | t }}</mat-label>
+        <input matInput formControlName="text">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Tag' | t }}</mat-label>
+        <input matInput formControlName="tag">
+        <mat-hint>{{ 'Separate multiple values with comma (,)' | t }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Test run' | t }}</mat-label>
+        <input matInput formControlName="run" [placeholder]="'ID' | t">
+      </mat-form-field>
+    </div>
+    <p><button matButton="filled" type="submit"><mat-icon>search</mat-icon>{{ 'Search' | t }}</button></p>
+  </form>
+</mat-expansion-panel>
+
+<app-data-table [rows]="rows()" [columns]="columns" [name]="title" [loading]="loading()" [selectable]="allowSelect" />
+
+@if (allowSelect) {
+  <p class="no-print"><button matButton="filled" type="button" (click)="select()">{{ 'Select' | t }}</button></p>
+}

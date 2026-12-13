@@ -1,0 +1,83 @@
+@if (status()) {
+  <app-error-page [status]="status()" />
+} @else if (testCase(); as tc) {
+  <div class="heading">
+    <h1>TC-{{ tc.id }}: {{ tc.summary }}</h1>
+    <span class="spacer"></span>
+    @if (canEdit()) {
+      <a matButton="filled" class="no-print" [appLink]="editUrl()"><mat-icon>edit</mat-icon>{{ 'Edit' | t }}</a>
+    }
+    <button matIconButton type="button" class="no-print" id="case-menu" [matMenuTriggerFor]="menu" [attr.aria-label]="'More' | t"><mat-icon>more_vert</mat-icon></button>
+    <mat-menu #menu="matMenu">
+      @for (item of tc.menu; track $index) {
+        @if (item.separator) {
+          <mat-divider />
+        } @else {
+          <a mat-menu-item [appLink]="item.url ?? ''">{{ item.label }}</a>
+        }
+      }
+    </mat-menu>
+  </div>
+
+  <div class="layout">
+    <div class="main">
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <app-markdown-view [html]="tc.html" />
+          <p class="notes"><strong>{{ 'Notes' | t }}:</strong> {{ tc.notes }}</p>
+        </mat-card-content>
+      </mat-card>
+      <app-case-executions [groups]="tc.executions" />
+    </div>
+
+    <div class="side">
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <dl>
+            <dt>{{ 'Author' | t }}</dt>
+            <dd><a [appLink]="'/accounts/' + tc.author.id + '/profile/'">{{ tc.author.username }}</a></dd>
+            <dt>{{ 'Default tester' | t }}</dt>
+            <dd>
+              @if (tc.defaultTester; as tester) {
+                <a [appLink]="'/accounts/' + tester.id + '/profile/'">{{ tester.username }}</a>
+              } @else { - }
+            </dd>
+            <dt>{{ 'Product' | t }}</dt>
+            <dd>{{ tc.product.name }}</dd>
+            <dt>{{ 'Category' | t }}</dt>
+            <dd>{{ tc.category }}</dd>
+            <dt>{{ 'Status' | t }}</dt>
+            <dd>{{ tc.status.name }}</dd>
+            <dt>{{ 'Priority' | t }}</dt>
+            <dd>{{ tc.priority }}</dd>
+            <dt>{{ 'Created' | t }}</dt>
+            <dd>{{ date(tc.createDate) }}</dd>
+            <dt>{{ 'Setup duration' | t }}</dt>
+            <dd>{{ duration(tc.setupDuration) }}</dd>
+            <dt>{{ 'Testing duration' | t }}</dt>
+            <dd>{{ duration(tc.testingDuration) }}</dd>
+            <dt>{{ 'Expected duration' | t }}</dt>
+            <dd>{{ duration(tc.expectedDuration) }}</dd>
+            <dt>{{ 'Automated' | t }}</dt>
+            <dd>{{ (tc.isAutomated ? 'Yes' : 'No') | t }}</dd>
+            <dt>{{ 'Script' | t }}</dt>
+            <dd>{{ tc.script || '-' }}</dd>
+            <dt>{{ 'Arguments' | t }}</dt>
+            <dd>{{ tc.arguments || '-' }}</dd>
+            <dt>{{ 'Requirements' | t }}</dt>
+            <dd>{{ tc.requirement || '-' }}</dd>
+            <dt>{{ 'Reference link' | t }}</dt>
+            <dd>@if (tc.extraLink) { <a [href]="tc.extraLink">{{ tc.extraLink }}</a> } @else { - }</dd>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+
+      <app-properties-card model="TestCase" attr="case" [objectId]="tc.id" [canAdd]="canAddProperty" [canRemove]="canRemoveProperty" />
+      <app-bugs-card [query]="bugsQuery()" />
+      <app-case-plans [caseId]="tc.id" [canAdd]="canAddPlan" [canRemove]="canRemovePlan" />
+      <app-tags-card model="TestCase" [objectId]="tc.id" [query]="tagsQuery()" [canAdd]="canAddTag" [canRemove]="canRemoveTag" />
+      <app-case-components [caseId]="tc.id" [productId]="tc.product.id" [canAdd]="canAddComponent" [canRemove]="canRemoveComponent" />
+      <app-attachments-card model="TestCase" [objectId]="tc.id" [attachments]="tc.attachments" [canAdd]="canAttach" (changed)="reload()" />
+    </div>
+  </div>
+}

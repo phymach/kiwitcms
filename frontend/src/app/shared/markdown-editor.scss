@@ -1,0 +1,5 @@
+// above the navigation
+.EasyMDEContainer .CodeMirror-fullscreen,
+.EasyMDEContainer .editor-preview-side { z-index: 100; }
+
+.EasyMDEContainer .editor-toolbar.fullscreen { z-index: 101; }

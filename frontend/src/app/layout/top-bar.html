@@ -1,0 +1,47 @@
+<header>
+  <button matIconButton type="button" (click)="toggleMenu.emit()" [attr.aria-label]="'Toggle navigation' | t">
+    <mat-icon>menu</mat-icon>
+  </button>
+  <a appLink="/"><img src="/static/images/kiwi_h20.png" [alt]="'DASHBOARD' | t" [title]="'DASHBOARD' | t"></a>
+  <span class="title">{{ page.title() }}</span>
+
+  <span class="clock">{{ time() }}</span>
+
+  <button matIconButton type="button" [matMenuTriggerFor]="language" [attr.aria-label]="'Language' | t" [title]="'Language' | t">
+    <mat-icon>language</mat-icon>
+  </button>
+  <mat-menu #language="matMenu">
+    <a mat-menu-item href="https://kiwitcms.readthedocs.io/en/latest/guide/language.html">{{ 'Change language' | t }}</a>
+    <a mat-menu-item href="https://crowdin.com/project/kiwitcms">{{ 'Supported languages' | t }}</a>
+    <a mat-menu-item href="https://github.com/kiwitcms/kiwitcms/issues/new?title=Request+new+language:+...&body=Please+enable+...+language+in+Crowdin">{{ 'Request new language' | t }}</a>
+    <a mat-menu-item [appLink]="translationMode()">{{ 'Translation mode' | t }}</a>
+    <a mat-menu-item href="https://kiwitcms.readthedocs.io/en/latest/contribution.html#translation">{{ 'Translation guide' | t }}</a>
+  </mat-menu>
+
+  <button matIconButton type="button" [matMenuTriggerFor]="help" [attr.aria-label]="'Help' | t" [title]="'Help' | t">
+    <mat-icon>help_outline</mat-icon>
+  </button>
+  <mat-menu #help="matMenu">
+    @for (item of data.helpMenu; track item.url) {
+      <a mat-menu-item [href]="item.url">{{ item.label }}</a>
+    }
+    <a mat-menu-item href="https://github.com/kiwitcms/kiwitcms/blob/master/CHANGELOG.rst#change-log">{{ 'Version' | t }} {{ data.version }}</a>
+  </mat-menu>
+
+  <button matButton type="button" [matMenuTriggerFor]="user" id="user-menu">
+    <mat-icon>person</mat-icon> <span class="username">{{ data.user.username }}</span>
+  </button>
+  <mat-menu #user="matMenu">
+    <a mat-menu-item [appLink]="'/runs/search/?default_tester=' + username">{{ 'My Test Runs' | t }}</a>
+    <a mat-menu-item [appLink]="'/plan/search/?author=' + username">{{ 'My Test Plans' | t }}</a>
+    <a mat-menu-item [appLink]="data.urls.profile">{{ 'My profile' | t }}</a>
+    @if (data.user.hasUsablePassword) {
+      <a mat-menu-item [appLink]="data.urls.passwordChange">{{ 'Change password' | t }}</a>
+    }
+    <a mat-menu-item [appLink]="data.urls.resetEmail">{{ 'Reset email address' | t }}</a>
+    <button mat-menu-item type="button" (click)="logout.submit()">{{ 'Logout' | t }}</button>
+  </mat-menu>
+  <form #logout [action]="data.urls.logout" method="post">
+    <input type="hidden" name="csrfmiddlewaretoken" [value]="bootstrap.csrfToken">
+  </form>
+</header>

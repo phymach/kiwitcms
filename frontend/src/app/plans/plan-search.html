@@ -1,0 +1,63 @@
+<mat-expansion-panel expanded class="no-print">
+  <mat-expansion-panel-header><mat-panel-title>{{ title }}</mat-panel-title></mat-expansion-panel-header>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="form-grid">
+      <mat-form-field>
+        <mat-label>{{ 'Name' | t }}</mat-label>
+        <input matInput formControlName="name" [placeholder]="'Test plan name' | t">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Product' | t }}</mat-label>
+        <mat-select formControlName="product">
+          <mat-option value="">----------</mat-option>
+          @for (option of options().products; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Version' | t }}</mat-label>
+        <mat-select formControlName="product_version">
+          <mat-option value="">----------</mat-option>
+          @for (option of options().versions; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Type' | t }}</mat-label>
+        <mat-select formControlName="type">
+          <mat-option value="">----------</mat-option>
+          @for (option of options().types; track option.id) { <mat-option [value]="id(option)">{{ option.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Created' | t }} - {{ 'Before' | t }}</mat-label>
+        <input matInput type="date" formControlName="before">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Created' | t }} - {{ 'After' | t }}</mat-label>
+        <input matInput type="date" formControlName="after">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Author' | t }}</mat-label>
+        <input matInput formControlName="author" [placeholder]="'Username' | t">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Default tester' | t }}</mat-label>
+        <input matInput formControlName="default_tester" [placeholder]="'Username' | t">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'Tag' | t }}</mat-label>
+        <input matInput formControlName="tag">
+        <mat-hint>{{ 'Separate multiple values with comma (,)' | t }}</mat-hint>
+      </mat-form-field>
+      <div class="row"><mat-slide-toggle formControlName="is_active">{{ 'Active' | t }}</mat-slide-toggle></div>
+    </div>
+    <p><button matButton="filled" type="submit"><mat-icon>search</mat-icon>{{ 'Search' | t }}</button></p>
+  </form>
+</mat-expansion-panel>
+
+<app-data-table [rows]="rows()" [columns]="columns" [name]="title" [loading]="loading()">
+  @if (canClone) {
+    <button matIconButton type="button" (click)="clone()" [title]="'Clone' | t" [attr.aria-label]="'Clone' | t">
+      <mat-icon>content_copy</mat-icon>
+    </button>
+  }
+</app-data-table>

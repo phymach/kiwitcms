@@ -151,3 +151,23 @@ jobs:
           ./npm-install && npm install --dev
 
           ./node_modules/.bin/eslint .
+
+  frontend:
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Lint and test
+        run: |
+          cd frontend/
+          npm ci
+          npm run lint
+          npm test

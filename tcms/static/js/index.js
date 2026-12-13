@@ -2,15 +2,6 @@ import { pageBugsGetReadyHandler } from '../../bugs/static/bugs/js/get'
 import { pageBugsMutableReadyHandler } from '../../bugs/static/bugs/js/mutable'
 import { pageBugsSearchReadyHandler } from '../../bugs/static/bugs/js/search'
 
-import { pageTestcasesGetReadyHandler } from '../../testcases/static/testcases/js/get'
-import { pageTestcasesMutableReadyHandler } from '../../testcases/static/testcases/js/mutable'
-import { pageTestcasesSearchReadyHandler } from '../../testcases/static/testcases/js/search'
-
-import { pageTestplansCloneReadyHandler } from '../../testplans/static/testplans/js/clone'
-import { pageTestplansGetReadyHandler } from '../../testplans/static/testplans/js/get'
-import { pageTestplansMutableReadyHandler } from '../../testplans/static/testplans/js/mutable'
-import { pageTestplansSearchReadyHandler } from '../../testplans/static/testplans/js/search'
-
 import { pageTestrunsEnvironmentReadyHandler } from '../../testruns/static/testruns/js/environment'
 import { pageTestrunsGetReadyHandler } from '../../testruns/static/testruns/js/get'
 import { pageTestrunsMutableReadyHandler } from '../../testruns/static/testruns/js/mutable'
@@ -35,15 +26,6 @@ const pageHandlers = {
     'page-bugs-search': pageBugsSearchReadyHandler,
 
     'page-init-db': pageInitDBReadyHandler,
-
-    'page-testcases-get': pageTestcasesGetReadyHandler,
-    'page-testcases-mutable': pageTestcasesMutableReadyHandler,
-    'page-testcases-search': pageTestcasesSearchReadyHandler,
-
-    'page-testplans-clone': pageTestplansCloneReadyHandler,
-    'page-testplans-get': pageTestplansGetReadyHandler,
-    'page-testplans-mutable': pageTestplansMutableReadyHandler,
-    'page-testplans-search': pageTestplansSearchReadyHandler,
 
     'page-testruns-environment': pageTestrunsEnvironmentReadyHandler,
     'page-testruns-get': pageTestrunsGetReadyHandler,
@@ -86,7 +68,7 @@ $(() => {
         const fileUploadId = $(this).data('file-upload-id')
         const uploadField = $(`#${fileUploadId}`)
 
-        // this value is only used in testcases/js/mutable.js
+        // kept for the plugins, nothing in Kiwi TCMS itself uses it
         window.markdownEditor = initSimpleMDE(this, uploadField)
     })
 

@@ -127,39 +127,6 @@ export function populateBuild () {
     updateBuildSelectFromVersion()
 }
 /*
-    Used for on-change event handlers
-*/
-export function updateCategorySelectFromProduct () {
-    const updateCallback = function (data) {
-        updateSelect(data, '#id_category', 'id', 'name')
-    }
-
-    const productId = $('#id_product').val()
-    if (productId) {
-        jsonRPC('Category.filter', { product: productId }, updateCallback)
-    } else {
-        updateCallback([])
-    }
-}
-
-/*
-    Used for on-change event handlers
-*/
-export function updateComponentSelectFromProduct () {
-    const updateCallback = function (data) {
-        data = arrayToDict(data)
-        updateSelect(Object.values(data), '#id_component', 'id', 'name')
-    }
-
-    const productId = $('#id_product').val()
-    if (productId) {
-        jsonRPC('Component.filter', { product: productId }, updateCallback)
-    } else {
-        updateCallback([])
-    }
-}
-
-/*
     Split the input string by comma and return
     a list of trimmed values
 */
@@ -313,7 +280,7 @@ export function showPopup (href) {
     return win
 }
 
-// used in testplans/get.html and testruns/get.html
+// used in testruns/get.html
 // objId - PK of the object we're adding to
 // rpcMethod - must accept [pk, case_id] - the method used to do the work
 // href - URL of the search page
@@ -363,7 +330,7 @@ export function advancedSearchAndAddTestCases (objId, rpcMethod, href, errorMess
     return false
 }
 
-// used in both testplans/get.html and testruns/get.html to initialize and
+// used in testruns/get.html to initialize and
 // handle the quicksearch widget
 // objId - PK of the object we're adding to
 // pageCallback - function which performs the actual RPC call of adding

@@ -1,0 +1,13 @@
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
+.select { width: 170px; }
+.filter { flex: 1 1 160px; }
+.add { flex: 1 1 220px; }
+.case-box { border-top: 1px solid #dde3dd; }
+.unconfirmed > .case { background: #fdecea; }
+.case { display: flex; align-items: center; gap: 4px; padding: 4px; }
+.sortable { background: #fff; border: 1px solid #dde3dd; margin-bottom: 4px; overflow-wrap: anywhere; }
+.handle { cursor: grab; }
+.handle, .expand { border: 0; background: none; padding: 4px; }
+.expand { cursor: pointer; }
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.info { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; }
