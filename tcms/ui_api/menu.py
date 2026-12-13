@@ -4,6 +4,7 @@ from django.urls import NoReverseMatch, reverse
 LINK_PERMISSIONS = {
     "plans-new": "testplans.add_testplan",
     "plans-search": "testplans.view_testplan",
+    "testcases-search": "testcases.view_testcase",
     "testcases-new": "testcases.add_testcase",
     "testruns-new": "testruns.add_testrun",
     "bugs-new": "bugs.add_bug",

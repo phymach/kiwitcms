@@ -57,6 +57,11 @@ export class MarkdownEditor {
     })
   }
 
+  /** replaces the text, valueChange is emitted */
+  setValue(text: string): void {
+    this.editor?.value(text)
+  }
+
   clear(): void {
     this.editor?.value('')
     this.clearAutosave()

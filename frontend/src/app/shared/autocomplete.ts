@@ -29,6 +29,8 @@ export class Autocomplete {
   readonly search = input.required<(text: string) => Promise<Option[]>>()
   readonly value = input('')
   readonly minLength = input(1)
+  /** a picked suggestion doesn't replace the text, when it is only a hint */
+  readonly keepText = input(false)
 
   /** a suggestion was selected */
   readonly picked = output<Option>()
@@ -39,7 +41,8 @@ export class Autocomplete {
 
   readonly text = linkedSignal(() => this.value())
   readonly options = signal<Option[]>([])
-  readonly display = (option: Option | string | null) => (typeof option === 'string' ? option : option?.name ?? '')
+  readonly display = (option: Option | string | null) =>
+    typeof option === 'string' ? option : this.keepText() ? this.text() : option?.name ?? ''
 
   private readonly queries = new Subject<string>()
 
@@ -66,7 +69,9 @@ export class Autocomplete {
   }
 
   onSelect(option: Option): void {
-    this.text.set(option.name)
+    if (!this.keepText()) {
+      this.text.set(option.name)
+    }
     this.options.set([])
     this.picked.emit(option)
   }

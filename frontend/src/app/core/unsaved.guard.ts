@@ -1,7 +1,7 @@
 import { inject } from '@angular/core'
 import { CanDeactivateFn } from '@angular/router'
-import { I18nService } from '../core/i18n.service'
 import { Dialogs } from '../shared/dialogs'
+import { I18nService } from './i18n.service'
 
 export interface HasUnsavedChanges {
   hasUnsavedChanges(): boolean

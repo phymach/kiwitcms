@@ -1,7 +1,7 @@
 # Kiwi TCMS front-end
 
-Angular application which renders the pages under `/plan/`. All other pages
-are still Django templates, see `tcms/templates/`.
+Angular application which renders the pages under `/plan/`, `/case/` and
+`/cases/`. All other pages are still Django templates, see `tcms/templates/`.
 
     npm ci
     npm run build    # creates ../tcms/static/ng/

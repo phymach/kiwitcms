@@ -45,3 +45,25 @@ export function addProductUrl(): string {
 export function addVersionUrl(product: number): string {
   return `/admin/management/version/add/?_popup=1&product=${product}`
 }
+
+export function addCategoryUrl(product: number): string {
+  return `/admin/testcases/category/add/?_popup=1&product=${product}`
+}
+
+export function addTemplateUrl(): string {
+  return '/admin/testcases/template/add/?_popup=1'
+}
+
+/** Gives the selected test cases to the page which opened this window, false when there is none */
+export function sendToOpener(ids: number[], win: Window = window): boolean {
+  try {
+    const opener = win.opener as LegacyWindow & { closed?: boolean } | null
+    if (!opener || opener.closed || typeof opener.addTestCases !== 'function') {
+      return false
+    }
+    opener.addTestCases(ids, win)
+    return true
+  } catch {
+    return false
+  }
+}

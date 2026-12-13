@@ -2,27 +2,15 @@ import { TestBed } from '@angular/core/testing'
 import { ActivatedRouteSnapshot, Router, UrlSerializer, provideRouter } from '@angular/router'
 import { routes } from '../app.routes'
 import { BootstrapService } from './bootstrap.service'
-import { SlashUrlSerializer, removeTrailingSlash } from './slash-location.strategy'
+import { SlashlessUrlSerializer } from './slash-location.strategy'
 
-describe('removeTrailingSlash', () => {
-  it.each([
-    ['/plan/1/edit/', '/plan/1/edit'],
-    ['/plan/1/clone/?tree=1', '/plan/1/clone?tree=1'],
-    ['/plan/search/?name=a/', '/plan/search?name=a/'],
-    ['/plan/1/#x', '/plan/1#x'],
-    ['/', '/'],
-    ['/plan/1', '/plan/1']
-  ])('%s', (url, expected) => {
-    expect(removeTrailingSlash(url)).toBe(expected)
-  })
-})
-
+// the real routes of the application, see also core.spec.ts
 describe('routes', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        { provide: UrlSerializer, useClass: SlashUrlSerializer },
+        { provide: UrlSerializer, useClass: SlashlessUrlSerializer },
         { provide: BootstrapService, useValue: { can: () => true } }
       ]
     })
@@ -50,7 +38,12 @@ describe('routes', () => {
     ['/plan/1/clone/', ['plan', ':id/clone']],
     ['/plan/1/clone/?tree=1', ['plan', ':id/clone']],
     ['/plan/1/some-slug', ['plan', ':id/:slug']],
-    ['/plan/1/edit/x/', ['**']]
+    ['/plan/1/edit/x/', ['**']],
+    ['/case/7/', ['case', ':id']],
+    ['/case/7/edit/', ['case', ':id/edit']],
+    ['/cases/new/?from_plan=1', ['cases', 'new']],
+    ['/cases/clone/?c=1', ['cases', 'clone']],
+    ['/cases/search/', ['cases', 'search']]
   ])('%s', async (url, expected) => {
     expect(await matched(url)).toEqual(expected)
   })

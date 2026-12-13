@@ -1,6 +1,6 @@
 import { PathLocationStrategy } from '@angular/common'
-import { DefaultUrlSerializer, UrlTree } from '@angular/router'
 import { Injectable } from '@angular/core'
+import { DefaultUrlSerializer, UrlTree } from '@angular/router'
 
 // /plan/<id>/<slug> is the only URL without a trailing slash
 const SLUG = /^\/plan\/\d+\/(?!(?:edit|clone)$)[^/]+$/
@@ -18,18 +18,15 @@ export class SlashLocationStrategy extends PathLocationStrategy {
   }
 }
 
-export function removeTrailingSlash(url: string): string {
+/** The router would take the slash at the end of the path for an empty segment, which no route matches. */
+export function dropTrailingSlash(url: string): string {
   const [, path, rest] = /^([^?#]*)(.*)$/.exec(url) as RegExpExecArray
-  return path.length > 1 && path.endsWith('/') ? path.replace(/\/+$/, '') + rest : url
+  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) + rest : url
 }
 
-/**
- * Links contain the trailing slash, which the Router would otherwise
- * treat as an additional empty segment, e.g. in navigateByUrl('/plan/1/edit/')
- */
 @Injectable()
-export class SlashUrlSerializer extends DefaultUrlSerializer {
+export class SlashlessUrlSerializer extends DefaultUrlSerializer {
   override parse(url: string): UrlTree {
-    return super.parse(removeTrailingSlash(url))
+    return super.parse(dropTrailingSlash(url))
   }
 }

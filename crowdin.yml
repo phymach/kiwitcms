@@ -1,5 +1,11 @@
 files:
   - source: /tcms/locale/en/LC_MESSAGES/django.po
     translation: /tcms/locale/%locale_with_underscore%/LC_MESSAGES/django.po
+    languages_mapping:
+      locale_with_underscore:
+        zh-TW: zh_Hant
   - source: /tcms/locale/en/LC_MESSAGES/djangojs.po
     translation: /tcms/locale/%locale_with_underscore%/LC_MESSAGES/djangojs.po
+    languages_mapping:
+      locale_with_underscore:
+        zh-TW: zh_Hant

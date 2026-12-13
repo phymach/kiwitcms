@@ -2,7 +2,7 @@ import { Routes } from '@angular/router'
 import { MatPaginatorIntl } from '@angular/material/paginator'
 import { permissionGuard } from '../core/permission.guard'
 import { PaginatorIntl } from '../shared/paginator-intl'
-import { unsavedGuard } from './unsaved.guard'
+import { unsavedGuard } from '../core/unsaved.guard'
 
 export const routes: Routes = [
   {

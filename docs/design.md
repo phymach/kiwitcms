@@ -171,7 +171,7 @@ interface CloneRow { id: number; name: string; treePrefix: string; parentId: num
   - `window.addTestCases(ids, sender)`：計畫明細的進階搜尋，開 `/cases/search/?allow_select=1&nonav=1`（實際路徑以 `testcases-search` 為準）。
   - `window.dismissAddRelatedObjectPopup(win, newId, newRepr)`：新增 Product、Version，開 `/admin/management/{product,version}/add/?_popup=1`。視窗命名與 grappelli 回呼行為請對照 `RelatedObjectLookups.js`。
   - 離開頁面時移除。
-- **i18n**：`t` pipe 與 `I18nService.t(msgid)`，找不到時回 msgid；複數值取第一個。優先用既有 msgid；新字串列在 `tcms/ui_api/strings.py`（`gettext_noop`），並補進 `en` 與 `zh_TW` 的 `django.po`。
+- **i18n**：`t` pipe 與 `I18nService.t(msgid)`，找不到時回 msgid；複數值取第一個。優先用既有 msgid；新字串列在 `tcms/ui_api/strings.py`（`gettext_noop`），並補進 `en` 與 `zh_Hant` 的 `django.po`。
 - **HTML**：只有 `markdown-view` 與 `message-bar` 可用 `[innerHTML]`，且一律經 Angular 內建 sanitizer。禁用 `bypassSecurityTrust*`。編輯器預覽以 `DomSanitizer.sanitize(SecurityContext.HTML, ...)` 處理。
 
 ## 6. 版面設計

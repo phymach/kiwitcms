@@ -7,7 +7,7 @@ import { authInterceptor } from './core/auth.interceptor'
 import { BootstrapService } from './core/bootstrap.service'
 import { errorInterceptor } from './core/error.interceptor'
 import { I18nService } from './core/i18n.service'
-import { SlashLocationStrategy, SlashUrlSerializer } from './core/slash-location.strategy'
+import { SlashLocationStrategy, SlashlessUrlSerializer } from './core/slash-location.strategy'
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -15,7 +15,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
     provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
     { provide: LocationStrategy, useClass: SlashLocationStrategy },
-    { provide: UrlSerializer, useClass: SlashUrlSerializer },
+    { provide: UrlSerializer, useClass: SlashlessUrlSerializer },
     provideAppInitializer(() => {
       const bootstrap = inject(BootstrapService)
       const i18n = inject(I18nService)

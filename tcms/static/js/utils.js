@@ -127,39 +127,6 @@ export function populateBuild () {
     updateBuildSelectFromVersion()
 }
 /*
-    Used for on-change event handlers
-*/
-export function updateCategorySelectFromProduct () {
-    const updateCallback = function (data) {
-        updateSelect(data, '#id_category', 'id', 'name')
-    }
-
-    const productId = $('#id_product').val()
-    if (productId) {
-        jsonRPC('Category.filter', { product: productId }, updateCallback)
-    } else {
-        updateCallback([])
-    }
-}
-
-/*
-    Used for on-change event handlers
-*/
-export function updateComponentSelectFromProduct () {
-    const updateCallback = function (data) {
-        data = arrayToDict(data)
-        updateSelect(Object.values(data), '#id_component', 'id', 'name')
-    }
-
-    const productId = $('#id_product').val()
-    if (productId) {
-        jsonRPC('Component.filter', { product: productId }, updateCallback)
-    } else {
-        updateCallback([])
-    }
-}
-
-/*
     Split the input string by comma and return
     a list of trimmed values
 */

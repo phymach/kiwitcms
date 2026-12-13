@@ -1,9 +1,9 @@
 import { Directive, inject, input } from '@angular/core'
 import { Router } from '@angular/router'
 
-/** Only /plan/ is part of this application, all other pages must be loaded from the server */
+/** Only these pages are part of this application, all others must be loaded from the server */
 export function isInternal(url: string): boolean {
-  return url.startsWith('/plan/')
+  return ['/plan/', '/case/', '/cases/'].some(prefix => url.startsWith(prefix))
 }
 
 @Directive({

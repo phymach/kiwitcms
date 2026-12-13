@@ -1,4 +1,3 @@
-from attachments.models import Attachment
 from django.db import transaction
 from django.forms.models import modelform_factory
 from django.http import JsonResponse
@@ -12,8 +11,14 @@ from tcms.testcases.models import TestCaseStatus
 from tcms.testplans.forms import NewPlanForm
 from tcms.testplans.models import PlanType, TestPlan, TestPlanEmailSettings
 from tcms.testruns.models import TestRun
-from tcms.ui_api.attachments import can_delete
-from tcms.ui_api.base import JsonView, has_permission, require_permission
+from tcms.ui_api.attachments import serialize_attachments
+from tcms.ui_api.base import (
+    JsonView,
+    has_permission,
+    options,
+    require_permission,
+    to_pk,
+)
 from tcms.ui_api.bootstrap import to_local_iso
 from tcms.ui_api.menu import serialize_menu
 
@@ -37,30 +42,9 @@ PLAN_FIELDS = (
     "is_active",
 )
 
-# the largest PK which every supported database is able to handle
-MAX_PK = 2**31 - 1
-
 NotifyForm = modelform_factory(  # pylint: disable=invalid-name
     TestPlanEmailSettings, fields=NOTIFY_FIELDS
 )
-
-
-def to_pk(value):
-    """
-    Returns a value which is always safe to use in a query. -1 never matches.
-    """
-    try:
-        value = int(value)
-    except (TypeError, ValueError, OverflowError):
-        return -1
-    return value if 0 < value <= MAX_PK else -1
-
-
-def options(queryset, label="name"):
-    result = []
-    for pk, name in queryset.values_list("pk", label):
-        result.append({"id": pk, "name": name})
-    return result
 
 
 def get_plan(pk):
@@ -130,7 +114,7 @@ class PlanDetailView(JsonView):
                 "type": plan.type.name,
                 "tree": self.tree(plan),
                 "activeRuns": active_runs,
-                "attachments": self.attachments(request.user, plan),
+                "attachments": serialize_attachments(request.user, plan),
                 "caseStatuses": statuses,
                 "priorities": priorities,
                 "menu": self.menu(request.user, plan),
@@ -151,27 +135,6 @@ class PlanDetailView(JsonView):
                     "name": node.name,
                     "parentId": node.parent_id,
                     "depth": node.tree_depth,
-                }
-            )
-        return result
-
-    @staticmethod
-    def attachments(user, plan):
-        result = []
-        for attachment in Attachment.objects.attachments_for_object(
-            plan
-        ).select_related("creator"):
-            result.append(
-                {
-                    "id": attachment.pk,
-                    "filename": attachment.filename,
-                    "url": attachment.attachment_file.url,
-                    "owner": {
-                        "id": attachment.creator_id,
-                        "username": attachment.creator.username,
-                    },
-                    "created": to_local_iso(attachment.created),
-                    "canDelete": can_delete(user, attachment),
                 }
             )
         return result

@@ -413,7 +413,8 @@ class TestOtherPagesAreNotAffected(BasePlanCase):
     def test_legacy_pages_still_use_base_html(self):
         user_should_have_perm(self.tester, "testcases.view_testcase")
         user_should_have_perm(self.tester, "testruns.view_testrun")
-        for url in ("/", "/cases/search/", "/runs/search/", "/accounts/login/"):
+        user_should_have_perm(self.tester, "bugs.view_bug")
+        for url in ("/", "/bugs/search/", "/runs/search/", "/accounts/login/"):
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)
                 self.assertEqual(response.status_code, HTTPStatus.OK)

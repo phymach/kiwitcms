@@ -1610,7 +1610,7 @@ msgstr "用逗號分隔變數"
 
 #: tcms/testcases/templates/testcases/search.html:168
 msgid "Last modified"
-msgstr ""
+msgstr "最後修改"
 
 #: tcms/testcases/templates/testcases/search.html:183
 msgid "Select"
@@ -2454,6 +2454,10 @@ msgid "Column visibility"
 msgstr "顯示欄位"
 
 #: tcms/ui_api/strings.py
+msgid "Enter the parameter as name=value, both parts are required"
+msgstr "請以「名稱=值」的格式輸入參數，兩個部分都必須填寫"
+
+#: tcms/ui_api/strings.py
 msgid "Failed"
 msgstr "失敗"
 
@@ -2498,9 +2502,17 @@ msgid "Show less"
 msgstr "顯示較少"
 
 #: tcms/ui_api/strings.py
+msgid "The page which opened this window is not available"
+msgstr "開啟此視窗的頁面無法使用"
+
+#: tcms/ui_api/strings.py
 msgid "Unexpected error"
 msgstr "發生未預期的錯誤"
 
 #: tcms/ui_api/strings.py
 msgid "You have unsaved changes. Leave this page?"
 msgstr "有尚未儲存的變更，確定要離開此頁嗎？"
+
+#: tcms/ui_api/cases.py
+msgid "More than one user has this e-mail address, use the username"
+msgstr "有多位使用者使用此電子郵件地址，請改用使用者名稱"
